@@ -2,8 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 #include <string>
+#include <vector>
 
 namespace cpp20::compiler::backend::abi {
 
@@ -72,10 +72,10 @@ public:
      */
     struct ParameterInfo {
         enum class Kind {
-            Integer,        // Enteros, punteros y structs de 1, 2, 4 u 8 bytes
-            Float,          // Float/double
-            Vector,         // __m128, __m256: se pasa su dirección
-            Aggregate       // Structs, unions y clases de otro tamaño: se pasa su dirección
+            Integer,   // Enteros, punteros y structs de 1, 2, 4 u 8 bytes
+            Float,     // Float/double
+            Vector,    // __m128, __m256: se pasa su dirección
+            Aggregate  // Structs, unions y clases de otro tamaño: se pasa su dirección
         };
 
         Kind kind;
@@ -126,9 +126,13 @@ public:
         size_t savedRbpOffset;      // Offset de RBP guardado
 
         FrameLayout()
-            : totalSize(0), parameterAreaSize(0), localAreaSize(0),
-              spillAreaSize(0), shadowSpaceSize(SHADOW_SPACE_SIZE),
-              returnAddressOffset(0), savedRbpOffset(0) {}
+            : totalSize(0),
+              parameterAreaSize(0),
+              localAreaSize(0),
+              spillAreaSize(0),
+              shadowSpaceSize(SHADOW_SPACE_SIZE),
+              returnAddressOffset(0),
+              savedRbpOffset(0) {}
     };
 
     // ========================================================================

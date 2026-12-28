@@ -1,5 +1,4 @@
 #include <compiler/driver/CompilerDriver.h>
-
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -76,9 +75,7 @@ protected:
         write("basura.cpp", "esto no es C++ en absoluto {{{ ((( ;; @@@ \"sin cerrar\n");
     }
 
-    void TearDown() override {
-        EXPECT_THAT(filesHere(), testing::ElementsAre("basura.cpp"));
-    }
+    void TearDown() override { EXPECT_THAT(filesHere(), testing::ElementsAre("basura.cpp")); }
 };
 
 }  // namespace

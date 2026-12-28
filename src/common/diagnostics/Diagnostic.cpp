@@ -4,6 +4,7 @@
  */
 
 #include <compiler/common/diagnostics/Diagnostic.h>
+
 #include <utility>
 
 namespace cpp20::compiler::diagnostics {

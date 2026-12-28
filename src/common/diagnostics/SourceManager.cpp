@@ -4,15 +4,16 @@
  */
 
 #include <compiler/common/diagnostics/SourceManager.h>
-#include <fstream>
-#include <sstream>
+
 #include <algorithm>
-#include <functional>
-#include <iostream>
-#include <iomanip>
-#include <optional>
-#include <filesystem>
 #include <exception>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 

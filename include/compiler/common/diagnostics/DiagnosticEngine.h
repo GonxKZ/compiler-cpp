@@ -1,14 +1,15 @@
 #pragma once
 
-#include "Diagnostic.h"
-#include "SourceManager.h"
-#include <memory>
-#include <vector>
-#include <functional>
-#include <mutex>
 #include <cstddef>
+#include <functional>
+#include <memory>
+#include <mutex>
 #include <ostream>
 #include <string>
+#include <vector>
+
+#include "Diagnostic.h"
+#include "SourceManager.h"
 
 namespace cpp20::compiler::diagnostics {
 

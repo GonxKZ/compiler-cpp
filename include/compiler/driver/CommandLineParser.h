@@ -1,10 +1,11 @@
 #pragma once
 
 #include <compiler/driver/CompilerDriver.h>
+
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
-#include <filesystem>
 
 namespace cpp20::compiler {
 
@@ -108,7 +109,7 @@ private:
     bool validateOptions(const CompilerOptions& options) const;
 
     // Estado interno
-    std::vector<std::filesystem::path> openResponseFiles_; // Para evitar recursión
+    std::vector<std::filesystem::path> openResponseFiles_;  // Para evitar recursión
     int responseFilesRead_ = 0;  // Contando las veces que se repite cada uno
 };
 

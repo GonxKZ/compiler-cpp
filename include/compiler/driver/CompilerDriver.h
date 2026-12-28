@@ -2,11 +2,12 @@
 
 #include <compiler/common/diagnostics/DiagnosticEngine.h>
 #include <compiler/common/diagnostics/SourceManager.h>
+
+#include <cstddef>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
-#include <filesystem>
-#include <cstddef>
 
 namespace cpp20::compiler {
 
@@ -73,9 +74,9 @@ struct CompilerOptions {
  */
 enum class ExitCode {
     Success = 0,
-    InvalidInput = 1,       // Una entrada no se puede leer
-    InvalidCommand = 2,     // La orden está mal escrita
-    CannotFinish = 3        // Falta una fase o ha habido un error interno
+    InvalidInput = 1,    // Una entrada no se puede leer
+    InvalidCommand = 2,  // La orden está mal escrita
+    CannotFinish = 3     // Falta una fase o ha habido un error interno
 };
 
 /**

@@ -19,7 +19,6 @@ FrameLayout FrameBuilder::buildFrameLayout(
     const std::vector<ParameterInfo>& params,
     size_t localSize,
     size_t spillSize) {
-
     using abi::ABIContract;
 
     FrameLayout layout;

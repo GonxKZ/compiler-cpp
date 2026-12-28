@@ -4,6 +4,7 @@
  */
 
 #include <compiler/common/utils/StringUtils.h>
+
 #include <algorithm>
 #include <cctype>
 #include <sstream>

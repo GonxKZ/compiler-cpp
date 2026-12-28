@@ -44,13 +44,12 @@ ExitCode CompilerDriver::compile(const CompilerOptions& options) {
 
         if (options.verbose) {
             const auto* file = sourceManager_->getFile(fileId);
-            std::cout << "Cargado: " << file->displayName
-                      << " (" << file->fileSize << " bytes)\n";
+            std::cout << "Cargado: " << file->displayName << " (" << file->fileSize << " bytes)\n";
         }
     }
 
     const char* missing = options.preprocessOnly ? "preprocesar (-E)"
-                        : options.compileOnly    ? "compilar (-c)"
+                          : options.compileOnly  ? "compilar (-c)"
                                                  : "compilar ni enlazar";
     std::cerr << "Error: este compilador todavía no sabe " << missing << '\n';
     return ExitCode::CannotFinish;

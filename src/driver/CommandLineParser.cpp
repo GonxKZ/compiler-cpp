@@ -4,14 +4,16 @@
  */
 
 #include <compiler/driver/CommandLineParser.h>
-#include "Version.h"
-#include <cctype>
-#include <iostream>
-#include <fstream>
-#include <sstream>
+
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <iostream>
 #include <optional>
+#include <sstream>
+
+#include "Version.h"
 
 namespace cpp20::compiler {
 
@@ -38,7 +40,8 @@ bool CommandLineParser::parse(int argc, char* argv[], CompilerOptions& options) 
     return parseArguments(args, options) && validateOptions(options);
 }
 
-bool CommandLineParser::parseArguments(const std::vector<std::string>& args, CompilerOptions& options) {
+bool CommandLineParser::parseArguments(const std::vector<std::string>& args,
+                                       CompilerOptions& options) {
     for (size_t i = 0; i < args.size(); ++i) {
         const std::string& arg = args[i];
 
@@ -67,7 +70,8 @@ bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseF
     // Evitar recursión infinita
     if (std::find(openResponseFiles_.begin(), openResponseFiles_.end(), responseFile) !=
         openResponseFiles_.end()) {
-        std::cerr << "Error: el archivo de respuesta " << responseFile << " se incluye a sí mismo\n";
+        std::cerr << "Error: el archivo de respuesta " << responseFile
+                  << " se incluye a sí mismo\n";
         return false;
     }
 
@@ -436,8 +440,6 @@ escrita y con 3 si falta una fase.
 )";
 }
 
-void CommandLineParser::showVersion() const {
-    std::cout << "cpp20-compiler " << VERSION << '\n';
-}
+void CommandLineParser::showVersion() const { std::cout << "cpp20-compiler " << VERSION << '\n'; }
 
 } // namespace cpp20::compiler

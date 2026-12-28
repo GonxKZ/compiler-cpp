@@ -12,15 +12,13 @@ namespace cpp20::compiler::backend::abi {
 namespace {
 
 // Los demás tamaños se pasan y se devuelven por dirección
-bool fitsInRegister(size_t size) {
-    return size == 1 || size == 2 || size == 4 || size == 8;
-}
+bool fitsInRegister(size_t size) { return size == 1 || size == 2 || size == 4 || size == 8; }
 
 bool isVector(size_t size, size_t alignment) {
-    return size >= 16 && size == alignment; // __m128, __m256
+    return size >= 16 && size == alignment;  // __m128, __m256
 }
 
-} // namespace
+}  // namespace
 
 // ============================================================================
 // IMPLEMENTACIÓN DE FUNCIONES ESTÁTICAS
@@ -132,11 +130,8 @@ size_t ABIContract::stackArgumentsSize(const std::vector<ParameterInfo>& params)
     return size;
 }
 
-size_t ABIContract::calculateStackSize(
-    const std::vector<ParameterInfo>& params,
-    size_t localSize,
-    size_t spillSize) {
-
+size_t ABIContract::calculateStackSize(const std::vector<ParameterInfo>& params, size_t localSize,
+                                       size_t spillSize) {
     size_t stackSize = FRAME_LINK_SIZE + SHADOW_SPACE_SIZE;
 
     // Múltiplo de 16 para que las variables, que van encima, empiecen alineadas

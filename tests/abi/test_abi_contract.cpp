@@ -227,13 +227,11 @@ TEST(ABIContractTest, EveryStackArgumentTakesEightBytes) {
 }
 
 TEST(ABIContractTest, OnlyFourArgumentsGoInRegisters) {
-    const ABIContract::ParameterInfo inRegister(
-        ABIContract::ParameterInfo::Kind::Integer, 8, 8, true, 0);
+    const ABIContract::ParameterInfo inRegister(ABIContract::ParameterInfo::Kind::Integer, 8, 8,
+                                                true, 0);
 
-    EXPECT_EQ(ABIContract::calculateStackSize(
-        std::vector(4, inRegister), 0, 0), 48u);
-    EXPECT_EQ(ABIContract::calculateStackSize(
-        std::vector(5, inRegister), 0, 0), 64u);
+    EXPECT_EQ(ABIContract::calculateStackSize(std::vector(4, inRegister), 0, 0), 48u);
+    EXPECT_EQ(ABIContract::calculateStackSize(std::vector(5, inRegister), 0, 0), 64u);
 }
 
 // ========================================================================

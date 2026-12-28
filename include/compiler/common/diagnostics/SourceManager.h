@@ -1,16 +1,17 @@
 #pragma once
 
-#include "SourceLocation.h"
-#include <string>
-#include <vector>
-#include <memory>
-#include <unordered_map>
-#include <unordered_set>
-#include <filesystem>
-#include <optional>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "SourceLocation.h"
 
 namespace cpp20::compiler::diagnostics {
 

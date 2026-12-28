@@ -1,5 +1,4 @@
 #include <compiler/common/diagnostics/SourceManager.h>
-
 #include <gtest/gtest.h>
 
 #include <cstdint>
