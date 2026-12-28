@@ -17,7 +17,12 @@ defaults:
   run:
     shell: bash
 
-# ubuntu-latest is Ubuntu 26.04, but actionlint 1.7.12 does not know that label yet.
+env:
+  # Nobody would notice here that a test is skipped because its program is missing.
+  CPP20_COMPILER_REQUIRE_TOOLS: "ON"
+
+# The jobs find the tests, the fuzz targets, the Python files and the Dockerfiles on their
+# own: adding one does not touch this file.
 #
 # GoogleTest reaches the build in three ways: GCC takes it from the packages of Ubuntu,
 # Clang has none and downloads it, and the job README downloads it because only half of
@@ -31,7 +36,7 @@ jobs:
         include:
           - { compiler: GCC, cxx: g++-15 }
           - { compiler: Clang, cxx: clang++-21 }
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       CXX: ${{ matrix.cxx }}
@@ -39,11 +44,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install GoogleTest and GoogleMock
-        if: matrix.compiler == 'GCC'
+      - name: Install the LLVM tools that some tests need
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libgtest-dev libgmock-dev
+          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
+      - name: Install GoogleTest and GoogleMock
+        if: matrix.compiler == 'GCC'
+        run: sudo apt-get install --yes --no-install-recommends libgtest-dev libgmock-dev
       - name: Build and test
         run: cmake --workflow --preset dev
       - name: Build and test with sanitizers
@@ -81,7 +88,7 @@ jobs:
 
   readme:
     name: README
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,7 +99,7 @@ jobs:
           pipx install cmake==3.25.2
           cmake --version
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libgtest-dev
+          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21 libgtest-dev
       # The address in the README becomes this folder, so git clone brings this change.
       - name: Run its commands in an empty folder
         env:
@@ -113,34 +120,97 @@ jobs:
           test "$(find . -type f | wc --lines)" -eq 3
 
   lint:
-    name: Format, lint and types
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: Format, analysis and types
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      # Here no test runs.
+      CPP20_COMPILER_REQUIRE_TOOLS: "OFF"
     steps:
       # HEAD^ is main, both in a pull request and after merging it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      # Not whole files, because most of them are older than the style. A line that only
-      # changes its ending does not count either.
-      - name: Format of the C++ lines that change
+      # In a pull request, clang-tidy only analyses what changes. In main, everything.
+      - name: Check the C++ and the Python code
         env:
-          STYLE: "{BasedOnStyle: Google, IndentWidth: 4, AccessModifierOffset: -4, ColumnLimit: 100, DerivePointerAlignment: false}"
+          SINCE: ${{ github.event_name == 'pull_request' && '--since=HEAD^' || '' }}
         run: |
-          pipx install clang-format==21.1.8
-          clang-format --version
-          git diff --unified=0 --ignore-space-at-eol HEAD^ HEAD -- '*.cpp' '*.h' |
-            clang-format-diff.py -p1 -style="$STYLE"
-      - name: Format of the Python tools
+          pipx install uv==0.14.0
+          cmake --preset dev
+          uv run --project tools --locked tools/lint.py ${SINCE:+"$SINCE"}
+      - name: Check the links between documents
         if: ${{ !cancelled() }}
-        run: pipx run ruff==0.17.8 format --diff tools
-      - name: Lint of the Python tools
+        env:
+          LYCHEE: lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
+        run: |
+          git ls-files -z '*.md' | xargs --null \
+            docker run --rm --volume "$PWD:/repo:ro" --workdir /repo "$LYCHEE" \
+            --offline --include-fragments --no-progress --
+      - name: Lint the Dockerfiles, if there is one
         if: ${{ !cancelled() }}
-        run: pipx run ruff==0.17.8 check tools
-      - name: Types of the Python tools
-        if: ${{ !cancelled() }}
-        run: pipx run pyright==1.1.414 tools
+        env:
+          HADOLINT: hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
+        run: |
+          git ls-files -z ':(glob)**/Dockerfile*' '*.Dockerfile' | xargs --null --no-run-if-empty \
+            docker run --rm --volume "$PWD:/repo:ro" --workdir /repo "$HADOLINT" hadolint
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      CXX: g++-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install GoogleTest, GoogleMock and the LLVM tools that some tests need
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            lld-21 llvm-21 libgtest-dev libgmock-dev
+      - name: Build and test, counting the lines that run
+        run: cmake --workflow --preset coverage
+      # It is a report and requires no percentage. What the tests have to do is to notice
+      # the planted errors.
+      - name: Write the report
+        run: |
+          pipx install uv==0.14.0
+          mkdir coverage
+          uv run --project tools --locked gcovr --gcov-executable gcov-15 \
+            --filter include/ --filter src/ --print-summary \
+            --html-details coverage/index.html \
+            --markdown "$GITHUB_STEP_SUMMARY" --markdown-title Coverage \
+            build/coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: error
+
+  fuzz:
+    name: Fuzzing
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      CXX: clang++-21
+      FUZZ_SECONDS: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the LLVM tools that some tests need
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
+      # It is not an error that there is none yet.
+      - name: Run each test with the label fuzz for a minute
+        run: |
+          cmake --preset asan
+          cmake --build --preset asan
+          ctest --preset asan --label-regex '^fuzz$' --no-tests=ignore --parallel "$(nproc)"
 
   security:
     name: Security
@@ -154,8 +224,8 @@ jobs:
   required:
     name: required
     if: always()
-    needs: [linux, windows, readme, lint, security]
-    runs-on: ubuntu-latest
+    needs: [linux, windows, readme, lint, coverage, fuzz, security]
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
     steps:
