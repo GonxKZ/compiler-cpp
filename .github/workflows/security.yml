@@ -83,6 +83,8 @@ jobs:
         with:
           fail-on-severity: low
           fail-on-scopes: runtime, development, unknown
+          # They only ask to be named. A package with any other needs a person to look at it.
+          allow-licenses: Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, PSF-2.0, Python-2.0.1
 
   codeql:
     name: CodeQL (${{ matrix.language }})
