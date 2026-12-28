@@ -34,7 +34,7 @@ cmake --workflow --preset dev
 build/dev/bin/cpp20-compiler --help
 ```
 
-La tercera orden configura el proyecto, lo compila y pasa las pruebas. Necesita GoogleTest: usa el del sistema, si está instalado, o descarga la versión 1.14.0 y comprueba su huella. Para compilar con Clang, borra `build/dev` y pon `CXX=clang++` delante de la orden.
+La tercera orden configura el proyecto, lo compila y pasa las pruebas. Las pruebas necesitan GoogleTest y GoogleMock: usa los del sistema, si están instalados los dos (en Ubuntu, `libgtest-dev` y `libgmock-dev`), o descarga la versión 1.14.0 y comprueba su huella. Para compilar con Clang, borra `build/dev` y pon `CXX=clang++` delante de la orden.
 
 `--preset asan` hace lo mismo con AddressSanitizer y UndefinedBehaviorSanitizer, que paran el programa si usa mal la memoria o hace algo que C++ no define. `--preset release` construye la versión que se instala:
 
