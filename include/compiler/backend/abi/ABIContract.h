@@ -11,8 +11,8 @@ namespace cpp20::compiler::backend::abi {
  * @brief Contrato de llamada de x86_64-pc-windows-msvc
  *
  * Clasifica los argumentos y el resultado, y dice cuánta pila reserva una función.
- * El registro de cada argumento lo pone FrameBuilder, de momento solo a los enteros y
- * los punteros.
+ * Quien da un registro a cada argumento es FrameBuilder, de momento solo a los enteros
+ * y a los punteros.
  *
  * Referencia: https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention
  */
