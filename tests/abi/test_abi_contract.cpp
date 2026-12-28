@@ -123,11 +123,13 @@ TEST(ABIContractTest, ClassifyFloatAggregateReturn) {
 }
 
 TEST(ABIContractTest, ClassifyVectorReturn) {
-    // __m128 y __m128i vuelven en XMM0
-    for (const bool isFloat : {true, false}) {
-        const auto ret = ABIContract::classifyReturn(16, 16, isFloat, false);
-        EXPECT_EQ(ret.kind, ABIContract::ReturnInfo::Kind::Vector);
-        EXPECT_FALSE(ret.isIndirect);
+    // __m128 y __m128i vuelven en XMM0; __m256 y __m256i, en YMM0
+    for (const size_t size : {16u, 32u}) {
+        for (const bool isFloat : {true, false}) {
+            const auto ret = ABIContract::classifyReturn(size, size, isFloat, false);
+            EXPECT_EQ(ret.kind, ABIContract::ReturnInfo::Kind::Vector) << size << " bytes";
+            EXPECT_FALSE(ret.isIndirect);
+        }
     }
 }
 
@@ -202,7 +204,15 @@ TEST(ABIContractTest, CalculateStackSize) {
 TEST(ABIContractTest, StackSizeCountsLocalsAndSpills) {
     EXPECT_EQ(ABIContract::calculateStackSize({}, 32, 0), 80u);
     EXPECT_EQ(ABIContract::calculateStackSize({}, 0, 32), 80u);
-    EXPECT_EQ(ABIContract::calculateStackSize({}, 4, 8), 64u);  // 48 + 4 + 8, alineado a 16
+    EXPECT_EQ(ABIContract::calculateStackSize({}, 4, 8), 64u);  // 48 + 8 + 8
+}
+
+TEST(ABIContractTest, StackSizeIsAMultipleOfSixteen) {
+    const ABIContract::ParameterInfo number(ABIContract::ParameterInfo::Kind::Integer, 4, 4);
+
+    EXPECT_EQ(ABIContract::calculateStackSize({}, 4, 0), 64u);  // 48 + 8 son 56
+    // Los argumentos ocupan 16 y no 8, para que las variables empiecen alineadas
+    EXPECT_EQ(ABIContract::calculateStackSize({number}, 8, 0), 80u);  // 48 + 16 + 8 son 72
 }
 
 TEST(ABIContractTest, EveryStackArgumentTakesEightBytes) {
