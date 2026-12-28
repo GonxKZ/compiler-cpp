@@ -146,7 +146,7 @@ size_t ABIContract::calculateStackSize(const std::vector<ParameterInfo>& params,
 }
 
 std::string ABIContract::getIntegerArgRegister(int index) {
-    static const char* registers[] = {"rdx", "rcx", "r8", "r9"};
+    static const char* registers[] = {"rcx", "rdx", "r8", "r9"};
     if (index >= 0 && index < 4) {
         return registers[index];
     }
