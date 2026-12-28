@@ -1,3 +1,5 @@
+> **Aviso:** este informe es de 2025 y no describe el estado actual. Las pruebas que enumera no compilaban, y el evaluador que describe daba 42 para cualquier entero o variable: lo que admite el compilador está en [alcance.md](alcance.md).
+
 # Reporte de Testing - Sistema Constexpr C++20
 
 ## 📊 Estado del Testing - SISTEMA CONSTEXPR COMPLETAMENTE OPERATIVO

@@ -1,3 +1,5 @@
+> **Aviso:** este plan es de 2025 y no describe el estado actual: da por terminadas capas que no funcionaban. El orden que se sigue hoy está en el [ADR 0001](decisiones/0001-un-subconjunto-declarado.md); lo que admite el compilador, en [alcance.md](alcance.md).
+
 # Plan de Implementación - Compilador C++20 para Windows x64
 
 ## Visión General del Proyecto
