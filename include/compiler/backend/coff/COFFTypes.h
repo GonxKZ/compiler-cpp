@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 #include <string>
+#include <cstddef>
+#include <utility>
 
 namespace cpp20::compiler::backend::coff {
 

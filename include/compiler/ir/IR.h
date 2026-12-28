@@ -10,6 +10,9 @@
 #include <memory>
 #include <unordered_map>
 #include <variant>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
 
 namespace cpp20::compiler::ir {
 

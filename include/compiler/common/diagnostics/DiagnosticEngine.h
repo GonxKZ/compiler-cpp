@@ -6,6 +6,9 @@
 #include <vector>
 #include <functional>
 #include <mutex>
+#include <cstddef>
+#include <ostream>
+#include <string>
 
 namespace cpp20::compiler::diagnostics {
 

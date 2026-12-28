@@ -5,6 +5,8 @@
 #include <vector>
 #include <memory>
 #include <format>
+#include <cstdint>
+#include <utility>
 
 namespace cpp20::compiler::diagnostics {
 

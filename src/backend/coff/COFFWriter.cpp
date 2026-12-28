@@ -10,6 +10,8 @@
 #include <ctime>
 #include <cstring>
 #include <iostream>
+#include <exception>
+#include <utility>
 
 namespace cpp20::compiler::backend::coff {
 

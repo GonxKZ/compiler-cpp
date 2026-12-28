@@ -6,6 +6,7 @@
 #include <compiler/common/diagnostics/DiagnosticEngine.h>
 #include <iostream>
 #include <format>
+#include <utility>
 
 namespace cpp20::compiler::diagnostics {
 
