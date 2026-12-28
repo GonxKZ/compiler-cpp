@@ -18,7 +18,7 @@ La primera versión que llegará a un `.exe` es la 0.2.0, con funciones, enteros
 | Pieza | Hoy |
 |---|---|
 | Línea de órdenes (`src/driver`) | lee las opciones y los archivos de respuesta (`@archivo`), y dice qué está mal en la orden |
-| Convención de llamada de Windows x64 (`src/backend/abi` y `frame`) | decide en qué registro viaja cada argumento y cuánta pila reserva una función |
+| Convención de llamada de Windows x64 (`src/backend/abi` y `frame`) | dice en qué registro viaja cada entero o puntero y cuánta pila reserva una función; a los `float` y `double` todavía no les da registro |
 | Lectura de archivos (`src/common/diagnostics`) | carga los archivos y sabe en qué línea y columna está cada carácter |
 | Tipos, símbolos, representación intermedia, escritor de objetos y utilidades de texto y archivos | compilan, pero no tienen pruebas ni están conectados |
 | Preprocesador, analizador, generador de código y lo demás | hay código de 2025 que no funciona y no se compila; [`cmake/unbuilt.txt`](cmake/unbuilt.txt) dice qué le pasa a cada archivo |

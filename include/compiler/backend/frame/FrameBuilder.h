@@ -33,7 +33,11 @@ public:
         size_t spillSize);
 
     /**
-     * @brief Clasifica parámetros según el ABI
+     * @brief Da un registro a los cuatro primeros parámetros y deja los demás en la pila
+     *
+     * Toma todos por enteros o punteros: a los float y double todavía no les da el suyo,
+     * de XMM0 a XMM3.
+     *
      * @param paramSizes Vector de (size, alignment) para cada parámetro
      * @return Información clasificada de parámetros
      */
