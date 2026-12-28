@@ -7,3 +7,6 @@ f114cfc8dad23580bb7862b63dbf1bf5d9913964
 
 # style: format the C++ lines that this branch writes
 4a0ea148ebdb4947cc4683eac58b05dd9ffbc238
+
+# style: format every C++ file that is built
+414b1252c8a980578cfd26461f71db5b39d5a456
