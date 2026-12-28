@@ -1,8 +1,11 @@
+configure_file(Version.h.in Version.h @ONLY)
+
 cpp20_add_module(driver
     SOURCES CommandLineParser.cpp CompilerDriver.cpp
     HEADERS CommandLineParser.h CompilerDriver.h
     DEPENDS diagnostics
 )
+target_include_directories(cpp20-compiler-driver PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 add_executable(cpp20-compiler main.cpp)
 target_link_libraries(cpp20-compiler PRIVATE cpp20-compiler::driver)
