@@ -1,3 +1,5 @@
+> **Aviso:** este documento es de 2025 y no describe el estado actual. Los flujos y los guiones que explica no llegaron a ejecutarse en GitHub y ya no están: [alcance.md](../alcance.md#código-retirado) dice por qué y cómo se recuperan. Las comprobaciones de hoy están en [ci.yml](../../.github/workflows/ci.yml).
+
 # CI/CD Pipeline - Compilador C++20
 
 Este directorio contiene la configuración de Integración Continua (CI) y Despliegue Continuo (CD) para el proyecto del compilador C++20.
