@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 #include <string>
@@ -7,12 +8,12 @@
 namespace cpp20::compiler::backend::abi {
 
 /**
- * @brief Especificación completa del contrato binario para x86_64-pc-windows-msvc
+ * @brief Contrato de llamada de x86_64-pc-windows-msvc
  *
- * Este documento define todas las invariantes binarias que deben cumplirse
- * para generar código compatible con el ABI de Microsoft para Windows x64.
+ * Dice en qué registro va cada argumento, cómo vuelve el resultado y cuánta pila
+ * reserva una función.
  *
- * Referencia: https://docs.microsoft.com/en-us/cpp/build/x64-calling-convention
+ * Referencia: https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention
  */
 class ABIContract {
 public:
@@ -53,6 +54,10 @@ public:
     // Shadow space (espacio de sombra) - 32 bytes
     static constexpr size_t SHADOW_SPACE_SIZE = 32;
 
+    // Dirección de retorno, que guarda `call`, y RBP, que guarda el prólogo
+    static constexpr size_t FRAME_LINK_SIZE = 16;
+    static constexpr size_t RETURN_ADDRESS_OFFSET = 8;
+
     // Alineaciones requeridas
     static constexpr size_t STACK_ALIGNMENT = 16;
     static constexpr size_t GENERAL_ALIGNMENT = 8;
@@ -66,10 +71,10 @@ public:
      */
     struct ParameterInfo {
         enum class Kind {
-            Integer,        // Enteros y punteros
+            Integer,        // Enteros, punteros y structs de 1, 2, 4 u 8 bytes
             Float,          // Float/double
-            Vector,         // __m128, __m256
-            Aggregate       // Structs, unions, clases
+            Vector,         // __m128, __m256: se pasa su dirección
+            Aggregate       // Structs, unions y clases de otro tamaño: se pasa su dirección
         };
 
         Kind kind;
@@ -109,21 +114,20 @@ public:
      * @brief Información de layout de stack frame
      */
     struct FrameLayout {
-        size_t totalSize;           // Tamaño total del frame
-        size_t parameterAreaSize;   // Área de parámetros
+        size_t totalSize;           // Lo que devuelve calculateStackSize
+        size_t parameterAreaSize;   // Argumentos en pila, sin el espacio de sombra
         size_t localAreaSize;       // Área de variables locales
         size_t spillAreaSize;       // Área de spills de registros
         size_t shadowSpaceSize;     // Espacio de sombra (32 bytes)
 
-        // Offsets desde RSP
+        // Offsets desde donde apunta RSP justo después de `push rbp`
         size_t returnAddressOffset; // Offset de return address
         size_t savedRbpOffset;      // Offset de RBP guardado
-        size_t firstParameterOffset;// Offset del primer parámetro
 
         FrameLayout()
             : totalSize(0), parameterAreaSize(0), localAreaSize(0),
               spillAreaSize(0), shadowSpaceSize(SHADOW_SPACE_SIZE),
-              returnAddressOffset(0), savedRbpOffset(0), firstParameterOffset(0) {}
+              returnAddressOffset(0), savedRbpOffset(0) {}
     };
 
     // ========================================================================
@@ -148,7 +152,26 @@ public:
         size_t size, size_t alignment, bool isFloat, bool isAggregate);
 
     /**
-     * @brief Calcula el tamaño de stack necesario para una función
+     * @brief Bytes de los argumentos que no van en registros
+     *
+     * Cada uno ocupa 8, lleve el valor o su dirección. No cuenta el espacio de sombra.
+     */
+    static size_t stackArgumentsSize(const std::vector<ParameterInfo>& params);
+
+    /**
+     * @brief Calcula el tamaño del marco de pila de una función
+     *
+     * Mide desde la dirección de retorno, incluida, hasta donde queda RSP al
+     * terminar el prólogo. De arriba abajo: dirección de retorno y RBP guardado,
+     * registros guardados, variables locales, argumentos en pila y espacio de sombra.
+     *
+     * Es múltiplo de 16 porque RSP lo es antes de cada `call`: con este tamaño, lo
+     * sigue siendo en las llamadas que hace la función.
+     *
+     * @param params Argumentos de la llamada que más pila ocupa de las que hace
+     * @param localSize Bytes de variables locales, incluidas las copias de lo que se
+     *                  pasa por dirección
+     * @param spillSize Bytes de registros guardados
      */
     static size_t calculateStackSize(
         const std::vector<ParameterInfo>& params,

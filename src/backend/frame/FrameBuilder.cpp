@@ -10,20 +10,6 @@
 namespace cpp20::compiler::backend {
 
 // ========================================================================
-// FrameLayout implementation
-// ========================================================================
-
-size_t FrameLayout::totalSize() const {
-    return parameterAreaSize + localAreaSize + spillAreaSize +
-           32 + 16; // shadow space (32) + return addr (8) + saved RBP (8)
-}
-
-bool FrameLayout::isValid() const {
-    // Validación simplificada - verificar alineación
-    return (totalSize() % 16) == 0 && totalSize() > 0;
-}
-
-// ========================================================================
 // FrameBuilder implementation
 // ========================================================================
 
@@ -34,29 +20,15 @@ FrameLayout FrameBuilder::buildFrameLayout(
     size_t localSize,
     size_t spillSize) {
 
+    using abi::ABIContract;
+
     FrameLayout layout;
-
-    // Calcular tamaño de parámetros en stack
-    size_t paramStackSize = 0;
-    for (const auto& param : params) {
-        if (!param.inRegister) {
-            size_t alignedSize = (param.size + param.alignment - 1) & ~(param.alignment - 1);
-            paramStackSize += alignedSize;
-        }
-    }
-
-    // Asignar áreas
-    layout.parameterAreaSize = paramStackSize;
+    layout.totalSize = ABIContract::calculateStackSize(params, localSize, spillSize);
+    layout.parameterAreaSize = ABIContract::stackArgumentsSize(params);
     layout.localAreaSize = localSize;
     layout.spillAreaSize = spillSize;
-
-    // Calcular offsets (desde RSP)
-    layout.returnAddressOffset = 8;
+    layout.returnAddressOffset = ABIContract::RETURN_ADDRESS_OFFSET;
     layout.savedRbpOffset = 0;
-
-    if (paramStackSize > 0) {
-        layout.firstParameterOffset = layout.returnAddressOffset + 8 + spillSize + localSize;
-    }
 
     return layout;
 }
@@ -100,7 +72,7 @@ size_t FrameBuilder::calculateSpillSize(const std::vector<bool>& calleeSavedUsed
 }
 
 bool FrameBuilder::validateFrame(const FrameLayout& layout) {
-    return layout.isValid();
+    return abi::ABIContract::validateFrameLayout(layout);
 }
 
 } // namespace cpp20::compiler::backend

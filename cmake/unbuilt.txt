@@ -6,8 +6,6 @@
 # from main, and the tag archive/pre-cleanup keeps them. The other packages write
 # the piece again.
 
-tests/unit/test_abi_contract.cpp                        P01  Seven of its 20 tests fail; it moves to tests/abi/ with the fix
-
 include/compiler/backend/link/**                        P03  Linker that never reads an object file; link.exe and lld-link do this job
 src/backend/link/**                                     P03  Linker that never reads an object file; link.exe and lld-link do this job
 include/compiler/backend/optimization/**                P03  Peephole optimizer that changes what the program computes
