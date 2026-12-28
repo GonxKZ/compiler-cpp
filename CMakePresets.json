@@ -6,7 +6,10 @@
       "name": "base",
       "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}"
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CPP20_COMPILER_REQUIRE_TOOLS": "$env{CPP20_COMPILER_REQUIRE_TOOLS}"
+      }
     },
     {
       "name": "dev",

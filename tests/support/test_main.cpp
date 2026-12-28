@@ -14,3 +14,8 @@ void expectOwnFolder() {
 TEST(OwnFolderTest, IsEmptyForTheFirstTest) { expectOwnFolder(); }
 
 TEST(OwnFolderTest, IsEmptyForTheSecondTest) { expectOwnFolder(); }
+
+TEST(ToolsTest, AProgramGetsThePathOfEachTool) {
+    EXPECT_TRUE(std::filesystem::exists(SOME_TOOL)) << SOME_TOOL;
+    EXPECT_STREQ(MISSING_TOOL, "");
+}
