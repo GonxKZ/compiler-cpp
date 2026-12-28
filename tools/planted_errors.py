@@ -9,6 +9,8 @@ nobody would notice that mistake: the program says so and ends with 1.
     python3 tools/planted_errors.py abi      only the modules named
 """
 
+# pyright: strict
+
 from __future__ import annotations
 
 import argparse

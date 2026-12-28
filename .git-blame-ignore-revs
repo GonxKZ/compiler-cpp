@@ -4,3 +4,6 @@
 
 # style: store every source file with LF line endings
 f114cfc8dad23580bb7862b63dbf1bf5d9913964
+
+# style: format the C++ lines that this branch writes
+4a0ea148ebdb4947cc4683eac58b05dd9ffbc238
