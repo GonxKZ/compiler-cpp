@@ -1,0 +1,39 @@
+name: Bug
+description: The compiler does something that it should not
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Not here if a file can make the compiler use memory or files that are not its own: [report it privately](https://github.com/GonxKZ/compiler-cpp/security/advisories/new).
+        [What the compiler accepts](https://github.com/GonxKZ/compiler-cpp/blob/main/docs/alcance.md) lists what is missing on purpose.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you ran
+      description: The command, and the smallest input file that shows the problem.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What it did
+      description: Everything that it wrote, and the exit code.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should have done
+      description: If another compiler does it right, say which one and its version.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: The output of cpp20-compiler --version, or the commit, and the operating system.
+    validations:
+      required: true
