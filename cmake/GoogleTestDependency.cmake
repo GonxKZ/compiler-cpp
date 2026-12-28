@@ -5,24 +5,18 @@ include(FetchContent)
 # Ubuntu keeps GoogleMock in a package of its own, and find_package is happy with the
 # other half. The tests link GTest::gmock and nothing else, because in that case
 # GTest::gtest is still the installed one.
-find_package(GTest 1.14 CONFIG QUIET)
+#
+# 1.17 is the version of Ubuntu 26.04, the oldest one that the CI tries.
+find_package(GTest 1.17 CONFIG QUIET)
 if(GTest_FOUND AND NOT TARGET GTest::gmock)
     set(FETCHCONTENT_TRY_FIND_PACKAGE_MODE NEVER)
 endif()
 
 FetchContent_Declare(googletest
-    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
-    URL_HASH SHA256=1f357c27ca988c3f7c6b4bf68a9395005ac6761f034046e9dde0896e3aba00e4
+    URL https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+    URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
     SYSTEM
-    FIND_PACKAGE_ARGS 1.14 NAMES GTest
+    FIND_PACKAGE_ARGS 1.17 NAMES GTest
 )
 set(INSTALL_GTEST OFF)
-# By default GoogleTest picks the static MSVC runtime, and the rest of the build
-# uses the dynamic one.
-set(gtest_force_shared_crt ON)
 FetchContent_MakeAvailable(googletest)
-
-if(TARGET gtest AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    # Clang 21 warns about the source of GoogleTest, which is not ours to fix.
-    target_compile_options(gtest PRIVATE -w)
-endif()
