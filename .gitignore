@@ -1,97 +1,22 @@
-# =============================================================================
-# GitIgnore para Compilador C++20
-# =============================================================================
+# Everything the build generates goes into build/<preset>/.
+/build/
+# Link to the database of the preset in use, for clangd.
+/compile_commands.json
+/.cache/
 
-# Directorios de build
-build/
-cmake-build-*/
-out/
-bin/
-lib/
+# Python caches from tools/.
+__pycache__/
+.ruff_cache/
 
-# Archivos de IDE
-.vscode/
+# Settings of one person's editor or CMake.
+/CMakeUserPresets.json
 .idea/
+.vs/
+.vscode/
 *.swp
-*.swo
 *~
 
-# Archivos temporales
-*.tmp
-*.temp
-.cache/
-
-# Logs
-*.log
-logs/
-
-# Archivos de sistema Windows
-Thumbs.db
+# Files the operating system leaves behind.
+.DS_Store
 Desktop.ini
-
-# Archivos de backup
-*.bak
-*.backup
-*~
-
-# Dependencias descargadas
-third_party/downloads/
-third_party/build/
-
-# Archivos de testing
-tests/output/
-tests/temp/
-*.test
-
-# LLVM/Clang específicos
-*.bc
-*.ll
-
-# Ejecutables generados
-*.exe
-*.dll
-*.so
-*.dylib
-
-# Archivos objeto
-*.o
-*.obj
-*.lib
-*.a
-
-# Archivos de debug
-*.pdb
-*.dSYM/
-
-# Coverage
-*.gcda
-*.gcno
-*.gcov
-coverage/
-
-# CMake
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-install_manifest.txt
-compile_commands.json
-CTestTestfile.cmake
-_deps
-
-# Makefiles generados
-Makefile
-*.make
-
-# Paquetes
-*.deb
-*.rpm
-*.tar.gz
-*.zip
-
-# Documentación generada
-docs/build/
-docs/doxygen/
-
-# Archivos de configuración local
-config.local.cmake
-local_config.cmake
+Thumbs.db

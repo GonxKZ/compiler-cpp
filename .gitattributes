@@ -1,0 +1,2 @@
+# Git recognizes text files and checks them out with LF on every platform, Windows included.
+* text=auto eol=lf
