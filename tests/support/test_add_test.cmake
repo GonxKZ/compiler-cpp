@@ -20,6 +20,9 @@ cpp20_add_test(sample NAME fuzzer COMMAND "${PRESENT}" -E echo LABEL fuzz)
 if(MISSPELLED)
     cpp20_add_test(sample NAME misspelled COMMAND "${PRESENT}" --version TOOLS PRESNT)
 endif()
+if(FAILING)
+    cpp20_add_test(sample NAME failing COMMAND "${PRESENT}" -E touch evidence.txt EXIT_CODE 1)
+endif()
 ]=])
 
 # check(<success|failure> COMMAND <command>... OUTPUT <regular expression>...)
@@ -65,3 +68,11 @@ unset(ENV{FUZZ_SECONDS})
 check(success COMMAND ${run_tests} OUTPUT "-max_total_time=5\n")
 set(ENV{FUZZ_SECONDS} 60)
 check(success COMMAND ${run_tests} OUTPUT "-max_total_time=60\n")
+
+# What a failing test has written stays, such as the input that a fuzz test finds.
+check(success COMMAND ${configure} -B failing -D FAILING=ON)
+check(failure COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir failing --output-on-failure
+    OUTPUT "Expected exit code 1, got: 0")
+if(NOT EXISTS failing/failing/evidence.txt)
+    message(SEND_ERROR "The folder of the failing test is gone")
+endif()

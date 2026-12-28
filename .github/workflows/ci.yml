@@ -211,6 +211,16 @@ jobs:
           cmake --preset asan
           cmake --build --preset asan
           ctest --preset asan --label-regex '^fuzz$' --no-tests=ignore --parallel "$(nproc)"
+      - name: Keep the inputs that make a test fail
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz
+          path: |
+            build/asan/**/crash-*
+            build/asan/**/leak-*
+            build/asan/**/oom-*
+            build/asan/**/timeout-*
 
   security:
     name: Security
