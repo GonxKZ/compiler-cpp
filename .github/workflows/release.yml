@@ -27,6 +27,10 @@ defaults:
   run:
     shell: bash
 
+env:
+  # A version is not published with tests that have been skipped.
+  CPP20_COMPILER_REQUIRE_TOOLS: "ON"
+
 jobs:
   version:
     name: Version
@@ -65,6 +69,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install the LLVM tools that some tests need
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
       - name: Build and test
         run: cmake --workflow --preset release
       # Only the program is linked again, now with its libraries inside, because those of
