@@ -4,9 +4,10 @@
 /compile_commands.json
 /.cache/
 
-# Python caches from tools/.
+# What Python and uv leave behind in tools/.
 __pycache__/
 .ruff_cache/
+.venv/
 
 # Settings of one person's editor or CMake.
 /CMakeUserPresets.json

@@ -1,0 +1,22 @@
+# The programs that check the code, with the same versions here and in the CI. The lock
+# file, uv.lock, also pins what each one needs, by its hash.
+#
+#   uv run --project tools <program>
+[project]
+name = "cpp20-compiler-tools"
+version = "0"
+description = "Programs that check the code of cpp20-compiler"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = [
+    "clang-format==21.1.8",
+    "clang-tidy==21.1.6",
+    "gcovr==8.9",
+    "pyright==1.1.414",
+    "ruff==0.17.8",
+    "zizmor==1.33.1",
+]
+
+[tool.uv]
+package = false
