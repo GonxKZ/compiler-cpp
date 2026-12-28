@@ -29,6 +29,8 @@ add_subdirectory(examples)
 if(CPP20_COMPILER_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    # Last, because it checks the sources of every target above.
+    cpp20_add_source_check()
 endif()
 
 install(FILES LICENSE README.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")

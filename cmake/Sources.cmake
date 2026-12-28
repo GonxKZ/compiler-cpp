@@ -59,3 +59,17 @@ function(cpp20_add_subdirectories)
         endif()
     endforeach()
 endfunction()
+
+# Adds the test sources.accounted, which compares the registered files with the
+# ones on disk.
+function(cpp20_add_source_check)
+    get_property(sources GLOBAL PROPERTY CPP20_COMPILER_SOURCES)
+    list(JOIN sources "\n" text)
+    file(WRITE "${PROJECT_BINARY_DIR}/registered-sources.txt" "${text}\n")
+    add_test(NAME sources.accounted
+        COMMAND "${CMAKE_COMMAND}"
+            -D "SOURCE_DIR=${PROJECT_SOURCE_DIR}"
+            -D "REGISTERED=${PROJECT_BINARY_DIR}/registered-sources.txt"
+            -P "${PROJECT_SOURCE_DIR}/cmake/CheckSources.cmake")
+    set_tests_properties(sources.accounted PROPERTIES LABELS unit)
+endfunction()

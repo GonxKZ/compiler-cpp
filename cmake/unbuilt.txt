@@ -1,10 +1,108 @@
-# Folders that the build leaves out.
+# Source files that the build leaves out. The test sources.accounted fails when a
+# .cpp, .h or .ixx is neither compiled nor matched by a line of this file.
 #
 # Each line has a path, the work package that closes the entry, and the reason. In
-# a path, * stops at a slash and ** does not. P04 removes its files from main, and
-# the tag archive/pre-cleanup keeps them.
+# a path, * stops at a slash and ** does not. P03, P04 and P05 remove their files
+# from main, and the tag archive/pre-cleanup keeps them. The other packages write
+# the piece again.
 
+tests/unit/test_abi_contract.cpp                        P01  Seven of its 20 tests fail; it moves to tests/abi/ with the fix
+
+include/compiler/backend/link/**                        P03  Linker that never reads an object file; link.exe and lld-link do this job
+src/backend/link/**                                     P03  Linker that never reads an object file; link.exe and lld-link do this job
+include/compiler/backend/optimization/**                P03  Peephole optimizer that changes what the program computes
+src/backend/optimization/**                             P03  Peephole optimizer that changes what the program computes
+include/compiler/backend/codegen/RegisterAllocator.h    P03  Assigns registers wrongly; not needed while every value lives on the stack
+src/backend/codegen/RegisterAllocator.cpp               P03  Assigns registers wrongly; not needed while every value lives on the stack
+include/compiler/backend/coff/COFFDumper.h              P03  Does not compile, and rejects correct objects; llvm-readobj does this job
+src/backend/coff/COFFDumper.cpp                         P03  Does not compile, and rejects correct objects; llvm-readobj does this job
+include/compiler/debug/**                               P03  Does not compile, and writes an invented debug format
+src/debug/**                                            P03  Does not compile, and writes an invented debug format
+include/compiler/diagnostics/**                         P03  Does not compile, and shows code that is not the user's
+src/diagnostics/**                                      P03  Does not compile, and shows code that is not the user's
+include/compiler/common/EnvironmentDetector.h           P03  Does not compile, and nothing calls it
+src/common/EnvironmentDetector.cpp                      P03  Does not compile, and nothing calls it
+include/compiler/common/TemplateCache.h                 P03  Does not compile, and deadlocks when it loads its file
+src/common/TemplateCache.cpp                            P03  Does not compile, and deadlocks when it loads its file
+include/compiler/common/TimingProfiler.h                P03  Does not compile, and deadlocks on first use
+src/common/TimingProfiler.cpp                           P03  Does not compile, and deadlocks on first use
+include/compiler/common/utils/CommandLine.h             P03  Second option parser; nothing calls it
+src/common/utils/CommandLine.cpp                        P03  Second option parser; nothing calls it
+include/compiler/common/utils/HashUtils.h               P03  Repeats std::hash; nothing calls it
+src/common/utils/HashUtils.cpp                          P03  Repeats std::hash; nothing calls it
+include/compiler/common/utils/MemoryPool.h              P03  Repeats the standard allocators; nothing calls it
+src/common/utils/MemoryPool.cpp                         P03  Repeats the standard allocators; nothing calls it
+tests/integration/test_integration.cpp                  P03  Does not compile: it calls functions that do not exist
+
+include/compiler/modules/**                             P04  Does not compile, and writes the same invented interface for every module
 src/modules/**                                          P04  Does not compile, and writes the same invented interface for every module
+include/compiler/coroutines/**                          P04  Runs the coroutine to the end instead of suspending it
 src/coroutines/**                                       P04  Runs the coroutine to the end instead of suspending it
+include/compiler/templates/**                           P04  Does not compile, and instantiates templates without producing code
 src/templates/**                                        P04  Does not compile, and instantiates templates without producing code
+include/compiler/constexpr/**                           P04  Evaluates any variable as 42 and any operation as 0
 src/constexpr/**                                        P04  Evaluates any variable as 42 and any operation as 0
+include/compiler/semantic/TemplateSystem.h              P04  Second copy of the template system, with clashing names
+src/semantic/TemplateSystem.cpp                         P04  Second copy of the template system, with clashing names
+include/compiler/ast/TemplateAST.h                      P04  Does not compile, and nothing uses it
+src/ast/TemplateAST.cpp                                 P04  Does not compile, and nothing uses it
+include/compiler/ir/ExceptionIR.h                       P04  Exception model that is not the one of Windows; nothing calls it
+src/ir/ExceptionIR.cpp                                  P04  Exception model that is not the one of Windows; nothing calls it
+include/compiler/backend/unwind/ExceptionMapper.h       P04  Exception model that is not the one of Windows; nothing calls it
+src/backend/unwind/ExceptionMapper.cpp                  P04  Exception model that is not the one of Windows; nothing calls it
+include/compiler/backend/mangling/VTableGenerator.h     P04  Fills every virtual table with zeros
+src/backend/mangling/VTableGenerator.cpp                P04  Fills every virtual table with zeros
+examples/coro_pingpong.cpp                              P04  Shows what the host compiler does, not this one
+examples/modules_*                                      P04  Shows what the host compiler does, not this one
+examples/test_*.cpp                                     P04  Shows what the host compiler does, not this one
+tests/unit/test_constexpr*.cpp                          P04  Tests of a piece that P04 removes
+tests/unit/test_coroutines.cpp                          P04  Tests of a piece that P04 removes
+tests/unit/test_integration_constexpr_templates.cpp     P04  Tests of a piece that P04 removes
+tests/unit/test_modules.cpp                             P04  Tests of a piece that P04 removes
+tests/unit/test_templates.cpp                           P04  Tests of a piece that P04 removes
+
+include/compiler/testing/**                             P05  Does not compile, and reports results that it simulates
+src/testing/**                                          P05  Does not compile, and reports results that it simulates
+
+include/compiler/frontend/lexer/**                      P06  Drops the spaces between tokens, which the preprocessor needs
+src/frontend/lexer/**                                   P06  Drops the spaces between tokens, which the preprocessor needs
+include/compiler/frontend/Parser.h                      P06  Does not compile, and throws away the tree it builds
+src/frontend/Parser.cpp                                 P06  Does not compile, and throws away the tree it builds
+include/compiler/ast/ASTNode.h                          P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
+src/ast/ASTNode.cpp                                     P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
+include/compiler/ast/ExpressionAST.h                    P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
+src/ast/ExpressionAST.cpp                               P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
+include/compiler/semantic/SemanticAnalyzer.h            P06  Does not compile: it uses nodes that the tree does not have
+src/semantic/SemanticAnalyzer.cpp                       P06  Does not compile: it uses nodes that the tree does not have
+
+include/compiler/frontend/Preprocessor.h                P08  Does not compile
+src/frontend/Preprocessor.cpp                           P08  Does not compile
+tests/unit/test_lexer.cpp                               P08  Tests of the old lexer; they do not compile
+tests/unit/test_preprocessor.cpp                        P08  Tests of the old preprocessor; they do not compile
+
+tests/unit/test_parser.cpp                              P09  Tests of the old parser; they do not compile
+tests/integration/test_frontend_integration.cpp         P09  Tests of the old parser; they do not compile
+
+include/compiler/backend/mangling/MSVCNameMangler.h     P10  None of its names matches the one MSVC gives
+src/backend/mangling/MSVCNameMangler.cpp                P10  None of its names matches the one MSVC gives
+include/compiler/backend/mangling/ClassLayout.h         P10  Gives sizes and offsets that are not the ones of MSVC
+src/backend/mangling/ClassLayout.cpp                    P10  Gives sizes and offsets that are not the ones of MSVC
+tests/unit/test_types.cpp                               P10  Does not compile: it includes headers that do not exist
+tests/unit/test_mangling.cpp                            P10  Does not compile, and uses VTableGenerator, which P04 removes
+
+include/compiler/backend/codegen/InstructionSelector.h  P11  Produces nothing for 22 of the 35 operations, and does not say so
+src/backend/codegen/InstructionSelector.cpp             P11  Produces nothing for 22 of the 35 operations, and does not say so
+tests/unit/test_abi.cpp                                 P11  Does not compile: it calls functions that do not exist
+
+include/compiler/backend/unwind/UnwindTypes.h           P12  Its unwind tables are wrong for every prolog; nothing calls it
+include/compiler/backend/unwind/UnwindEmitter.h         P12  Its unwind tables are wrong for every prolog; nothing calls it
+src/backend/unwind/UnwindEmitter.cpp                    P12  Its unwind tables are wrong for every prolog; nothing calls it
+src/backend/unwind/UnwindCodeGenerator.cpp              P12  Its unwind tables are wrong for every prolog; nothing calls it
+tests/unit/test_coff_writer.cpp                         P12  Uses COFFDumper, which P03 removes
+tests/unit/test_unwind.cpp                              P12  Does not compile: it includes a header that does not exist
+examples/hello_coff.cpp                                 P12  Uses COFFDumper, which P03 removes
+
+include/compiler/backend/codegen/LinkerIntegration.h    P13  Cannot start a process, and makes up part of what it returns
+src/backend/codegen/LinkerIntegration.cpp               P13  Cannot start a process, and makes up part of what it returns
+
+examples/hello.cpp                                      P14  Has to be compiled by this compiler, which cannot do it yet
