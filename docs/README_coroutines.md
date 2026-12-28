@@ -1,3 +1,5 @@
+> **Aviso:** este documento es de 2025 y no describe el estado actual. El compilador no admite corrutinas y el código que se explica aquí ya no está en `main`; [alcance.md](alcance.md) dice qué admite y [cómo se recupera lo retirado](alcance.md#código-retirado).
+
 # Sistema de Corroutinas C++20 - Guía Completa
 
 ## 🎯 **Visión General**
