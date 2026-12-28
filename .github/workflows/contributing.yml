@@ -1,0 +1,29 @@
+name: CONTRIBUTING
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  commands:
+    name: Run every command of CONTRIBUTING.md, in order
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install what it asks for
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21 libgtest-dev libgmock-dev
+          pipx install uv==0.14.0
+      - name: Run the commands
+        run: |
+          # shellcheck disable=SC2016 # they are marks of Markdown, not commands
+          sed --quiet '/^```sh$/,/^```$/{//!p}' CONTRIBUTING.md | tee "$RUNNER_TEMP/commands.sh"
+          bash -ex "$RUNNER_TEMP/commands.sh"
+      - name: Nothing had to be corrected
+        run: git diff --exit-code
