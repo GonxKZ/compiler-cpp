@@ -103,6 +103,8 @@ jobs:
       # In a pull request it would only report the lines that change, and the rest would
       # fail in main, after merging.
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: false
+      # It would try to save time by not compiling, and warn in each run that it cannot.
+      CODEQL_OVERLAY_DATABASE_MODE: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -65,14 +65,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # With its libraries inside, because those of another system can be older.
       - name: Build and test
-        run: |
-          cmake --preset release -D CMAKE_EXE_LINKER_FLAGS=-static-pie
-          cmake --build --preset release
-          ctest --preset release
+        run: cmake --workflow --preset release
+      # Only the program is linked again, now with its libraries inside, because those of
+      # another system can be older. GoogleTest gives warnings when it is linked like that.
       - name: Package
         run: |
+          cmake --preset release -D CPP20_COMPILER_BUILD_TESTS=OFF \
+            -D CMAKE_EXE_LINKER_FLAGS=-static-pie
+          cmake --build --preset release
           cmake --install build/release --prefix "$PACKAGE"
           cmake -E tar czf "$PACKAGE.tar.gz" "$PACKAGE"
       # chroot leaves it without anything that is not in the package.
