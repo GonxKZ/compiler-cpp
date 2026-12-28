@@ -1,10 +1,13 @@
 #pragma once
 
-#include "SourceLocation.h"
-#include <string>
-#include <vector>
-#include <memory>
+#include <cstdint>
 #include <format>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "SourceLocation.h"
 
 namespace cpp20::compiler::diagnostics {
 

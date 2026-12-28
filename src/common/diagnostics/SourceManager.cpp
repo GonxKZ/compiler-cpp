@@ -4,22 +4,26 @@
  */
 
 #include <compiler/common/diagnostics/SourceManager.h>
-#include <fstream>
-#include <sstream>
+
 #include <algorithm>
-#include <functional>
-#include <iostream>
-#include <iomanip>
-#include <optional>
+#include <exception>
 #include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <utility>
 
 namespace cpp20::compiler::diagnostics {
 
 // === SourceFile Implementation ===
 
-SourceFile::SourceFile(uint32_t id, std::filesystem::path path, std::string rawContent,
-                       Encoding encoding)
-    : id(id), path(std::move(path)), rawContent(std::move(rawContent)), encoding(encoding) {
+SourceFile::SourceFile(uint32_t fileId, std::filesystem::path filePath, std::string text,
+                       Encoding textEncoding)
+    : id(fileId), path(std::move(filePath)), rawContent(std::move(text)), encoding(textEncoding) {
     // Normalizar finales de línea (implementación inline)
     std::string result;
     result.reserve(rawContent.size());

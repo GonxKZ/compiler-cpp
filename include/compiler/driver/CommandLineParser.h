@@ -1,23 +1,19 @@
 #pragma once
 
 #include <compiler/driver/CompilerDriver.h>
+
+#include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
-#include <filesystem>
 
 namespace cpp20::compiler {
 
 /**
- * @brief Parser avanzado de línea de comandos para el compilador C++20
+ * @brief Lee la línea de comandos y los archivos de respuesta (@archivo)
  *
- * Soporta todas las opciones estándar de GCC/Clang/MSVC incluyendo:
- * - Opciones de fase de compilación (-E, -S, -c)
- * - Opciones de salida (-o, -v)
- * - Opciones de lenguaje (-std=c++20)
- * - Opciones de búsqueda (-I, -L, -l)
- * - Opciones de preprocesador (-D, -U)
- * - Opciones de warning (-W, -w)
- * - Archivos de respuesta (@file.rsp)
+ * Todavía no hay ninguna fase que use las opciones de búsqueda, de preprocesador, de
+ * warning, de optimización y de debug: se guardan en CompilerOptions y nada más.
  */
 class CommandLineParser {
 public:
@@ -34,14 +30,6 @@ public:
     bool parse(int argc, char* argv[], CompilerOptions& options);
 
     /**
-     * @brief Parsea un archivo de respuesta
-     * @param responseFile Ruta al archivo de respuesta
-     * @param options Opciones donde almacenar el resultado
-     * @return true si el parseo fue exitoso, false en caso de error
-     */
-    bool parseResponseFile(const std::filesystem::path& responseFile, CompilerOptions& options);
-
-    /**
      * @brief Muestra la ayuda completa del compilador
      */
     void showHelp() const;
@@ -51,13 +39,22 @@ public:
      */
     void showVersion() const;
 
-    /**
-     * @brief Muestra información detallada sobre una opción específica
-     * @param option Nombre de la opción
-     */
-    void showOptionHelp(const std::string& option) const;
-
 private:
+    /**
+     * @brief Parsea una lista de argumentos, venga de la orden o de un archivo de respuesta
+     *
+     * Escribe un solo mensaje si encuentra un error.
+     */
+    bool parseArguments(const std::vector<std::string>& args, CompilerOptions& options);
+
+    /**
+     * @brief Parsea un archivo de respuesta
+     * @param responseFile Ruta al archivo de respuesta
+     * @param options Opciones donde almacenar el resultado
+     * @return true si el parseo fue exitoso, false en caso de error
+     */
+    bool parseResponseFile(const std::filesystem::path& responseFile, CompilerOptions& options);
+
     /**
      * @brief Parsea un argumento individual
      * @param arg Argumento a parsear
@@ -75,28 +72,12 @@ private:
     bool parseFlag(const std::string& flag, CompilerOptions& options);
 
     /**
-     * @brief Parsea una opción con valor separado
-     * @param option Opción a parsear
-     * @param value Valor de la opción
-     * @param options Opciones donde almacenar
-     * @return true si se procesó correctamente
-     */
-    bool parseOption(const std::string& option, const std::string& value, CompilerOptions& options);
-
-    /**
      * @brief Parsea una opción con valor integrado (= o pegado)
      * @param arg Argumento completo (ej: -std=c++20)
      * @param options Opciones donde almacenar
      * @return true si se procesó correctamente
      */
     bool parseCompoundOption(const std::string& arg, CompilerOptions& options);
-
-    /**
-     * @brief Verifica si un string es un archivo fuente válido
-     * @param filename Nombre del archivo
-     * @return true si es un archivo fuente válido
-     */
-    bool isSourceFile(const std::string& filename) const;
 
     /**
      * @brief Verifica si un string es un archivo de respuesta
@@ -106,11 +87,11 @@ private:
     bool isResponseFile(const std::string& filename) const;
 
     /**
-     * @brief Lee y parsea las líneas de un archivo de respuesta
-     * @param path Ruta al archivo
-     * @return Vector de argumentos parseados
+     * @brief Separa en argumentos el contenido de un archivo de respuesta
+     * @return Los argumentos, o nada si el archivo no se puede leer
      */
-    std::vector<std::string> readResponseFile(const std::filesystem::path& path) const;
+    std::optional<std::vector<std::string>> readResponseFile(
+        const std::filesystem::path& responseFile) const;
 
     /**
      * @brief Parsea opciones de warning
@@ -128,7 +109,8 @@ private:
     bool validateOptions(const CompilerOptions& options) const;
 
     // Estado interno
-    std::vector<std::filesystem::path> processedResponseFiles_; // Para evitar recursión
+    std::vector<std::filesystem::path> openResponseFiles_;  // Para evitar recursión
+    int responseFilesRead_ = 0;  // Contando las veces que se repite cada uno
 };
 
 } // namespace cpp20::compiler

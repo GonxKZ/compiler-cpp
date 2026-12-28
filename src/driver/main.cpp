@@ -4,8 +4,9 @@
  */
 
 #include <compiler/driver/CompilerDriver.h>
+
+#include <exception>
 #include <iostream>
-#include <cstdlib>
 
 int main(int argc, char* argv[]) {
     try {
@@ -19,10 +20,9 @@ int main(int argc, char* argv[]) {
 
     } catch (const std::exception& e) {
         std::cerr << "Error fatal del compilador: " << e.what() << std::endl;
-        return EXIT_FAILURE;
 
     } catch (...) {
         std::cerr << "Error fatal desconocido del compilador" << std::endl;
-        return EXIT_FAILURE;
     }
+    return static_cast<int>(cpp20::compiler::ExitCode::CannotFinish);
 }

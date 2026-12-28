@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
-#include <vector>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace cpp20::compiler::backend::coff {
 

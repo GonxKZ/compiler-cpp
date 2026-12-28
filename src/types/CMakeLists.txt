@@ -1,32 +1,4 @@
-# =============================================================================
-# Sistema de Tipos del Compilador C++20
-# =============================================================================
-
-set(TYPES_SOURCES
-    Type.cpp
+cpp20_add_module(types
+    SOURCES Type.cpp
+    HEADERS Type.h
 )
-
-set(TYPES_HEADERS
-    Type.h
-)
-
-# Crear librería de tipos
-add_library(cpp20-compiler-types STATIC
-    ${TYPES_SOURCES}
-)
-
-# Dependencias
-target_link_libraries(cpp20-compiler-types
-    PRIVATE
-        cpp20-compiler::common
-)
-
-# Configuración
-target_include_directories(cpp20-compiler-types
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../include>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-)
-
-# Alias
-add_library(cpp20-compiler::types ALIAS cpp20-compiler-types)

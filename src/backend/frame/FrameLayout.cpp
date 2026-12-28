@@ -1,12 +1,12 @@
 /**
  * @file FrameLayout.cpp
- * @brief Implementación de FrameLayout
+ * @brief Compila FrameLayout.h por separado
  */
 
 #include <compiler/backend/frame/FrameLayout.h>
 
 namespace cpp20::compiler::backend {
 
-// FrameLayout implementation is in the header file
+// Aquí no hay nada que implementar: FrameLayout es un alias de ABIContract::FrameLayout
 
 } // namespace cpp20::compiler::backend

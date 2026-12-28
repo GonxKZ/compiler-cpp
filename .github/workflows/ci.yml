@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The default is bash too, but a step would go on when what fails comes before a pipe.
+defaults:
+  run:
+    shell: bash
+
+# ubuntu-latest is Ubuntu 26.04, but actionlint 1.7.12 does not know that label yet.
+#
+# GoogleTest reaches the build in three ways: GCC takes it from the packages of Ubuntu,
+# Clang has none and downloads it, and the job README downloads it because only half of
+# it is installed.
+jobs:
+  linux:
+    name: Linux, ${{ matrix.compiler }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { compiler: GCC, cxx: g++-15 }
+          - { compiler: Clang, cxx: clang++-21 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install GoogleTest and GoogleMock
+        if: matrix.compiler == 'GCC'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libgtest-dev libgmock-dev
+      - name: Build and test
+        run: cmake --workflow --preset dev
+      - name: Build and test with sanitizers
+        run: cmake --workflow --preset asan
+      - name: The GoogleTest of the packages has been used
+        if: matrix.compiler == 'GCC'
+        run: test ! -e build/dev/_deps/googletest-src
+      # The link is the one that .gitignore expects, to a preset that is not built here.
+      - name: The tests notice the planted errors
+        if: matrix.compiler == 'GCC'
+        run: |
+          ln --symbolic build/release/compile_commands.json compile_commands.json
+          python3 tools/planted_errors.py
+
+  windows:
+    name: Windows, MSVC
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      CXX: cl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # cl.exe needs the variables that this script of Visual Studio sets, and they only
+      # last until the end of the step.
+      - name: Build and test, in Debug and in Release
+        shell: pwsh
+        run: |
+          $vs = vswhere -latest -property installationPath
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --workflow --preset dev
+          cmake --workflow --preset release
+
+  readme:
+    name: README
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the oldest CMake that the README admits and half of GoogleTest
+        run: |
+          pipx install cmake==3.25.2
+          cmake --version
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libgtest-dev
+      # The address in the README becomes this folder, so git clone brings this change.
+      - name: Run its commands in an empty folder
+        env:
+          HOME: ${{ runner.temp }}/home
+        run: |
+          # shellcheck disable=SC2016 # they are marks of Markdown, not commands
+          sed --quiet '/^```sh$/,/^```$/{//!p}' README.md | tee "$RUNNER_TEMP/commands.sh"
+          test -s "$RUNNER_TEMP/commands.sh"
+          mkdir --parents "$HOME/empty"
+          git config --global "url.$PWD.insteadOf" https://github.com/GonxKZ/compiler-cpp.git
+          cd "$HOME/empty"
+          bash -ex "$RUNNER_TEMP/commands.sh"
+      - name: Only the program, the license and the README are installed
+        run: |
+          cd "$RUNNER_TEMP/home/.local"
+          bin/cpp20-compiler --version
+          ls -l share/doc/cpp20-compiler/{LICENSE,README.md}
+          test "$(find . -type f | wc --lines)" -eq 3
+
+  lint:
+    name: Format, lint and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # HEAD^ is main, both in a pull request and after merging it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Not whole files, because most of them are older than the style. A line that only
+      # changes its ending does not count either.
+      - name: Format of the C++ lines that change
+        env:
+          STYLE: "{BasedOnStyle: Google, IndentWidth: 4, AccessModifierOffset: -4, ColumnLimit: 100, DerivePointerAlignment: false}"
+        run: |
+          pipx install clang-format==21.1.8
+          clang-format --version
+          git diff --unified=0 --ignore-space-at-eol HEAD^ HEAD -- '*.cpp' '*.h' |
+            clang-format-diff.py -p1 -style="$STYLE"
+      - name: Format of the Python tools
+        if: ${{ !cancelled() }}
+        run: pipx run ruff==0.17.8 format --diff tools
+      - name: Lint of the Python tools
+        if: ${{ !cancelled() }}
+        run: pipx run ruff==0.17.8 check tools
+      - name: Types of the Python tools
+        if: ${{ !cancelled() }}
+        run: pipx run pyright==1.1.414 tools
+
+  security:
+    name: Security
+    permissions:
+      contents: read
+      security-events: write # CodeQL publishes what it finds
+    # zizmor asks for $/ in place of ./, but actionlint 1.7.12 rejects it.
+    uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
+
+  # The only check that main asks for.
+  required:
+    name: required
+    if: always()
+    needs: [linux, windows, readme, lint, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail unless every job has succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success
+          done

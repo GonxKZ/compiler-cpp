@@ -1,0 +1,86 @@
+[
+  {
+    "name": "the first two argument registers are swapped",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "\"rcx\", \"rdx\"",
+    "replace": "\"rdx\", \"rcx\""
+  },
+  {
+    "name": "a frame of any alignment is valid",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "if (!isStackAligned(layout.totalSize))",
+    "replace": "if (false)"
+  },
+  {
+    "name": "a frame without shadow space is valid",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "if (layout.shadowSpaceSize < SHADOW_SPACE_SIZE)",
+    "replace": "if (false)"
+  },
+  {
+    "name": "the return address can be anywhere in the frame",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "if (layout.returnAddressOffset != RETURN_ADDRESS_OFFSET)",
+    "replace": "if (false)"
+  },
+  {
+    "name": "a frame of any size is valid",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "if (layout.totalSize > MAX_FRAME_SIZE)",
+    "replace": "if (false)"
+  },
+  {
+    "name": "a large structure is returned in RAX",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "info.isIndirect = true;",
+    "replace": "info.isIndirect = false;"
+  },
+  {
+    "name": "no stack is reserved for the arguments",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "stackSize += paramStackSize;",
+    "replace": ""
+  },
+  {
+    "name": "no stack is reserved for the local variables",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "stackSize += alignOffset(localSize, GENERAL_ALIGNMENT);",
+    "replace": ""
+  },
+  {
+    "name": "no stack is reserved for the saved registers",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "stackSize += alignOffset(spillSize, GENERAL_ALIGNMENT);",
+    "replace": ""
+  },
+  {
+    "name": "structures of 3, 5, 6 and 7 bytes go in a register",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "return size == 1 || size == 2 || size == 4 || size == 8;",
+    "replace": "return size <= 8;"
+  },
+  {
+    "name": "a fifth argument goes in a register",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "if (param.inRegister && regCount < MAX_INTEGER_ARGS_IN_REGS)",
+    "replace": "if (param.inRegister)"
+  },
+  {
+    "name": "the frame is not rounded up to 16 bytes",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "return alignOffset(stackSize, STACK_ALIGNMENT);",
+    "replace": "return stackSize;"
+  },
+  {
+    "name": "the stack arguments leave the local variables misaligned",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "alignOffset(stackArgumentsSize(params), STACK_ALIGNMENT)",
+    "replace": "alignOffset(stackArgumentsSize(params), GENERAL_ALIGNMENT)"
+  },
+  {
+    "name": "a 32-byte vector is not a vector",
+    "file": "src/backend/abi/ABIContract.cpp",
+    "search": "return size >= 16 && size == alignment;",
+    "replace": "return size == 16 && size == alignment;"
+  }
+]

@@ -1,14 +1,17 @@
 #pragma once
 
-#include "SourceLocation.h"
-#include <string>
-#include <vector>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <optional>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
-#include <filesystem>
-#include <optional>
-#include <chrono>
+#include <vector>
+
+#include "SourceLocation.h"
 
 namespace cpp20::compiler::diagnostics {
 
@@ -46,8 +49,8 @@ struct SourceFile {
     std::unordered_map<uint32_t, SourceLocation> offsetToOriginalLocation; // Para #line
     std::unordered_map<uint32_t, std::string> macroExpansions; // Expansiones de macros
 
-    SourceFile(uint32_t id, std::filesystem::path path, std::string rawContent,
-               Encoding encoding = Encoding::UTF8);
+    SourceFile(uint32_t fileId, std::filesystem::path filePath, std::string text,
+               Encoding textEncoding = Encoding::UTF8);
 
     // Utilidades
     uint32_t lineCount() const { return static_cast<uint32_t>(lineOffsets.size()); }

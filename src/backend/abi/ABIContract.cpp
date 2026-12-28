@@ -1,6 +1,6 @@
 /**
  * @file ABIContract.cpp
- * @brief Implementación completa del contrato binario para x86_64-pc-windows-msvc
+ * @brief Implementación del contrato de llamada de x86_64-pc-windows-msvc
  */
 
 #include <compiler/backend/abi/ABIContract.h>
@@ -8,6 +8,17 @@
 #include <cstdint>
 
 namespace cpp20::compiler::backend::abi {
+
+namespace {
+
+// Los demás tamaños se pasan y se devuelven por dirección
+bool fitsInRegister(size_t size) { return size == 1 || size == 2 || size == 4 || size == 8; }
+
+bool isVector(size_t size, size_t alignment) {
+    return size >= 16 && size == alignment;  // __m128, __m256
+}
+
+}  // namespace
 
 // ============================================================================
 // IMPLEMENTACIÓN DE FUNCIONES ESTÁTICAS
@@ -24,13 +35,13 @@ bool ABIContract::validateFrameLayout(const FrameLayout& layout) {
         return false;
     }
 
-    // Validar que el área de parámetros tenga el tamaño correcto
-    if (layout.parameterAreaSize < SHADOW_SPACE_SIZE) {
+    // Validar el espacio de sombra
+    if (layout.shadowSpaceSize < SHADOW_SPACE_SIZE) {
         return false;
     }
 
     // Validar offsets
-    if (layout.returnAddressOffset != 0) {
+    if (layout.returnAddressOffset != RETURN_ADDRESS_OFFSET) {
         return false;
     }
 
@@ -42,6 +53,12 @@ ABIContract::ParameterInfo ABIContract::classifyParameter(
 
     ParameterInfo info(ParameterInfo::Kind::Integer, size, alignment, false, -1, isSigned);
 
+    // Parámetros vectoriales
+    if (isVector(size, alignment)) {
+        info.kind = ParameterInfo::Kind::Vector;
+        return info;
+    }
+
     // Parámetros flotantes
     if (isFloat) {
         info.kind = ParameterInfo::Kind::Float;
@@ -49,14 +66,8 @@ ABIContract::ParameterInfo ABIContract::classifyParameter(
     }
 
     // Parámetros agregados (structs, etc.)
-    if (size > 8 || alignment > 8) {
+    if (!fitsInRegister(size)) {
         info.kind = ParameterInfo::Kind::Aggregate;
-        return info;
-    }
-
-    // Parámetros vectoriales
-    if (size == 16 && alignment == 16) { // __m128
-        info.kind = ParameterInfo::Kind::Vector;
         return info;
     }
 
@@ -69,6 +80,7 @@ ABIContract::ReturnInfo ABIContract::classifyReturn(
     size_t size, size_t alignment, bool isFloat, bool isAggregate) {
 
     ReturnInfo info;
+    info.size = size;
 
     // Void
     if (size == 0) {
@@ -76,10 +88,19 @@ ABIContract::ReturnInfo ABIContract::classifyReturn(
         return info;
     }
 
-    // Retorno por referencia para agregados grandes
-    if (isAggregate && (size > 8 || alignment > 8)) {
-        info.kind = ReturnInfo::Kind::Aggregate;
-        info.isIndirect = true;
+    // Un agregado va en RAX si cabe, aunque sus miembros sean flotantes
+    if (isAggregate) {
+        info.kind = ReturnInfo::Kind::Integer;
+        if (!fitsInRegister(size)) {
+            info.kind = ReturnInfo::Kind::Aggregate;
+            info.isIndirect = true;
+        }
+        return info;
+    }
+
+    // Retorno vectorial
+    if (isVector(size, alignment)) {
+        info.kind = ReturnInfo::Kind::Vector;
         return info;
     }
 
@@ -94,31 +115,27 @@ ABIContract::ReturnInfo ABIContract::classifyReturn(
     return info;
 }
 
-size_t ABIContract::calculateStackSize(
-    const std::vector<ParameterInfo>& params,
-    size_t localSize,
-    size_t spillSize) {
-
-    size_t stackSize = SHADOW_SPACE_SIZE; // Espacio de sombra mínimo
-
-    // Calcular espacio para parámetros pasados en stack
-    size_t paramStackSize = 0;
+size_t ABIContract::stackArgumentsSize(const std::vector<ParameterInfo>& params) {
+    size_t size = 0;
     int regCount = 0;
 
     for (const auto& param : params) {
-        if (param.inRegister) {
-            regCount++;
-            if (regCount > MAX_INTEGER_ARGS_IN_REGS) {
-                // Este parámetro va al stack
-                paramStackSize += alignOffset(param.size, GENERAL_ALIGNMENT);
-            }
+        if (param.inRegister && regCount < MAX_INTEGER_ARGS_IN_REGS) {
+            ++regCount;
         } else {
-            paramStackSize += alignOffset(param.size, param.alignment);
+            size += GENERAL_ALIGNMENT;
         }
     }
 
-    // Alinear el área de parámetros
-    paramStackSize = alignOffset(paramStackSize, STACK_ALIGNMENT);
+    return size;
+}
+
+size_t ABIContract::calculateStackSize(const std::vector<ParameterInfo>& params, size_t localSize,
+                                       size_t spillSize) {
+    size_t stackSize = FRAME_LINK_SIZE + SHADOW_SPACE_SIZE;
+
+    // Múltiplo de 16 para que las variables, que van encima, empiecen alineadas
+    const size_t paramStackSize = alignOffset(stackArgumentsSize(params), STACK_ALIGNMENT);
 
     // Calcular total
     stackSize += paramStackSize;
@@ -148,11 +165,11 @@ std::string ABIContract::getFloatArgRegister(int index) {
 std::string ABIContract::getValidationErrorString(ValidationError error) {
     switch (error) {
         case ValidationError::OK:
-            return "Sin errores";
+            return "OK";
         case ValidationError::INVALID_FRAME_SIZE:
             return "Tamaño de frame inválido";
         case ValidationError::UNALIGNED_STACK:
-            return "Stack no alineado";
+            return "Stack no alineado correctamente";
         case ValidationError::INVALID_PARAMETER_CLASS:
             return "Clase de parámetro inválida";
         case ValidationError::TOO_MANY_REG_ARGS:

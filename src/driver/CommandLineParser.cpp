@@ -1,57 +1,66 @@
 /**
  * @file CommandLineParser.cpp
- * @brief Implementación avanzada del parser de línea de comandos
+ * @brief Implementación del parser de línea de comandos
  */
 
 #include <compiler/driver/CommandLineParser.h>
-#include <iostream>
-#include <fstream>
-#include <sstream>
+
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <optional>
+#include <sstream>
+
+#include "Version.h"
 
 namespace cpp20::compiler {
+
+namespace {
+
+// Si cada archivo nombra dos veces al siguiente, 31 bastan para leer el último 2^30
+// veces. Con este límite también cabe en la pila de Windows, de 1 MB, una cadena de
+// archivos que se nombran uno a otro.
+constexpr int MAX_RESPONSE_FILES = 200;
+
+}  // namespace
 
 CommandLineParser::CommandLineParser() = default;
 
 bool CommandLineParser::parse(int argc, char* argv[], CompilerOptions& options) {
-    processedResponseFiles_.clear();
+    openResponseFiles_.clear();
+    responseFilesRead_ = 0;
 
-    // Procesar argumentos uno por uno
+    std::vector<std::string> args;
     for (int i = 1; i < argc; ++i) {
-        std::string arg = argv[i];
-
-        // Verificar si es un archivo de respuesta
-        if (isResponseFile(arg)) {
-            std::filesystem::path responsePath = arg.substr(1); // Remover '@'
-            if (!parseResponseFile(responsePath, options)) {
-                std::cerr << "Error: no se pudo procesar archivo de respuesta '" << arg << "'" << std::endl;
-                return false;
-            }
-            continue;
-        }
-
-        // Verificar si es un archivo fuente
-        if (isSourceFile(arg)) {
-            options.inputFiles.push_back(arg);
-            continue;
-        }
-
-        // Verificar si es un flag u opción
-        if (arg[0] == '-') {
-            if (!parseArgument(arg, options)) {
-                std::cerr << "Error: argumento desconocido '" << arg << "'" << std::endl;
-                return false;
-            }
-        } else {
-            // Asumir que es un archivo fuente
-            options.inputFiles.push_back(arg);
-        }
+        args.emplace_back(argv[i]);
     }
 
-    // Validar consistencia de opciones
-    if (!validateOptions(options)) {
-        return false;
+    return parseArguments(args, options) && validateOptions(options);
+}
+
+bool CommandLineParser::parseArguments(const std::vector<std::string>& args,
+                                       CompilerOptions& options) {
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& arg = args[i];
+
+        if (isResponseFile(arg)) {
+            if (!parseResponseFile(arg.substr(1), options)) {
+                return false;
+            }
+        } else if (arg == "-o") {
+            if (++i == args.size()) {
+                std::cerr << "Error: falta un nombre de archivo detrás de '-o'\n";
+                return false;
+            }
+            options.outputFile = args[i];
+        } else if (!arg.starts_with('-')) {
+            options.inputFiles.push_back(arg);
+        } else if (!parseArgument(arg, options)) {
+            std::cerr << "Error: argumento desconocido '" << arg << "'\n";
+            return false;
+        }
     }
 
     return true;
@@ -59,27 +68,29 @@ bool CommandLineParser::parse(int argc, char* argv[], CompilerOptions& options) 
 
 bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseFile, CompilerOptions& options) {
     // Evitar recursión infinita
-    if (std::find(processedResponseFiles_.begin(), processedResponseFiles_.end(), responseFile) !=
-        processedResponseFiles_.end()) {
-        std::cerr << "Error: archivo de respuesta recursivo detectado: " << responseFile << std::endl;
+    if (std::find(openResponseFiles_.begin(), openResponseFiles_.end(), responseFile) !=
+        openResponseFiles_.end()) {
+        std::cerr << "Error: el archivo de respuesta " << responseFile
+                  << " se incluye a sí mismo\n";
         return false;
     }
 
-    processedResponseFiles_.push_back(responseFile);
-
-    auto args = readResponseFile(responseFile);
-    if (args.empty()) {
+    if (++responseFilesRead_ > MAX_RESPONSE_FILES) {
+        std::cerr << "Error: la orden lee más de " << MAX_RESPONSE_FILES
+                  << " archivos de respuesta\n";
         return false;
     }
 
-    // Convertir vector de strings a estilo argv
-    std::vector<char*> argv;
-    for (auto& arg : args) {
-        argv.push_back(arg.data());
+    const auto args = readResponseFile(responseFile);
+    if (!args) {
+        std::cerr << "Error: no se puede leer el archivo de respuesta " << responseFile << '\n';
+        return false;
     }
 
-    // Parsear recursivamente
-    return parse(static_cast<int>(argv.size()), argv.data(), options);
+    openResponseFiles_.push_back(responseFile);
+    const bool parsed = parseArguments(*args, options);
+    openResponseFiles_.pop_back();
+    return parsed;
 }
 
 bool CommandLineParser::parseArgument(const std::string& arg, CompilerOptions& options) {
@@ -88,7 +99,7 @@ bool CommandLineParser::parseArgument(const std::string& arg, CompilerOptions& o
         return true;
     }
 
-    // Luego opciones con valor separado
+    // Luego las que no llevan valor
     if (parseFlag(arg, options)) {
         return true;
     }
@@ -181,13 +192,6 @@ bool CommandLineParser::parseFlag(const std::string& flag, CompilerOptions& opti
 
     if (flag == "-Os") {
         options.optimizationLevel = 2; // Optimize for size
-        return true;
-    }
-
-    // === OPCIONES CON VALOR SEPARADO ===
-
-    // Output file (se maneja especialmente en el loop principal)
-    if (flag == "-o") {
         return true;
     }
 
@@ -348,6 +352,11 @@ bool CommandLineParser::validateOptions(const CompilerOptions& options) const {
         return false;
     }
 
+    if (options.assembleOnly) {
+        std::cerr << "Error: este compilador no escribe ensamblador (-S)" << std::endl;
+        return false;
+    }
+
     // Validar standard
     if (options.standard != "c++20" && options.standard != "c++17" &&
         options.standard != "c++14" && options.standard != "c++11") {
@@ -364,37 +373,18 @@ bool CommandLineParser::validateOptions(const CompilerOptions& options) const {
     return true;
 }
 
-bool CommandLineParser::isSourceFile(const std::string& filename) const {
-    // Extensiones comunes de archivos fuente C/C++
-    static const std::vector<std::string> extensions = {
-        ".cpp", ".cxx", ".cc", ".c++", ".C",
-        ".hpp", ".hxx", ".hh", ".h++", ".H",
-        ".c", ".h", ".ixx", ".cppm"  // C++20 modules
-    };
-
-    for (const auto& ext : extensions) {
-        if (filename.size() > ext.size() &&
-            filename.substr(filename.size() - ext.size()) == ext) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 bool CommandLineParser::isResponseFile(const std::string& filename) const {
     return !filename.empty() && filename[0] == '@';
 }
 
-std::vector<std::string> CommandLineParser::readResponseFile(const std::filesystem::path& path) const {
-    std::vector<std::string> args;
-    std::ifstream file(path);
-
+std::optional<std::vector<std::string>> CommandLineParser::readResponseFile(
+    const std::filesystem::path& responseFile) const {
+    std::ifstream file(responseFile);
     if (!file) {
-        std::cerr << "Error: no se puede abrir archivo de respuesta '" << path << "'" << std::endl;
-        return args;
+        return std::nullopt;
     }
 
+    std::vector<std::string> args;
     std::string line;
     while (std::getline(file, line)) {
         // Remover comentarios (desde # hasta fin de línea)
@@ -421,81 +411,35 @@ std::vector<std::string> CommandLineParser::readResponseFile(const std::filesyst
         }
     }
 
+    // En Linux una carpeta se abre sin error, y lo que falla es leerla
+    if (file.bad()) {
+        return std::nullopt;
+    }
     return args;
 }
 
 void CommandLineParser::showHelp() const {
-    std::cout << "Compilador C++20 para Windows x64" << std::endl;
-    std::cout << "Uso: cpp20-compiler [opciones] archivos..." << std::endl;
-    std::cout << std::endl;
+    std::cout << R"(Uso: cpp20-compiler [opciones] archivos...
 
-    std::cout << "Opciones principales:" << std::endl;
-    std::cout << "  -h, --help           Mostrar esta ayuda completa" << std::endl;
-    std::cout << "  --version            Mostrar versión del compilador" << std::endl;
-    std::cout << "  -c                   Compilar a objeto, no linkear" << std::endl;
-    std::cout << "  -S                   Generar código ensamblador" << std::endl;
-    std::cout << "  -E                   Solo preprocesamiento" << std::endl;
-    std::cout << "  -o <archivo>         Archivo de salida" << std::endl;
-    std::cout << "  -v, --verbose        Salida detallada" << std::endl;
-    std::cout << std::endl;
+Compilador de C++20 para Windows x64. Esta versión lee los archivos, pero todavía
+no compila: dice qué fase falta y no escribe nada.
 
-    std::cout << "Opciones de lenguaje:" << std::endl;
-    std::cout << "  -std=<version>       Versión del estándar (c++20, c++17, c++14, c++11)" << std::endl;
-    std::cout << "  -pedantic            Modo estricto conforme al estándar" << std::endl;
-    std::cout << "  -pedantic-errors     Tratar warnings como errores" << std::endl;
-    std::cout << std::endl;
+Opciones:
+  -h, --help       Muestra esta ayuda
+  --version        Muestra la versión
+  -v, --verbose    Muestra los archivos que carga
+  @<archivo>       Lee más argumentos de un archivo
 
-    std::cout << "Opciones de búsqueda:" << std::endl;
-    std::cout << "  -I<directorio>       Agregar directorio de include" << std::endl;
-    std::cout << "  -L<directorio>       Agregar directorio de librería" << std::endl;
-    std::cout << "  -l<lib>             Linkear con librería" << std::endl;
-    std::cout << std::endl;
+Sin hacer todavía:
+  -E               Solo preprocesa
+  -c               Compila sin enlazar
+  -o <archivo>     Elige el nombre del archivo de salida
 
-    std::cout << "Opciones del preprocesador:" << std::endl;
-    std::cout << "  -D<macro>[=valor]    Definir macro" << std::endl;
-    std::cout << "  -U<macro>           Indefinir macro" << std::endl;
-    std::cout << std::endl;
-
-    std::cout << "Opciones de warnings:" << std::endl;
-    std::cout << "  -w                   Deshabilitar todos los warnings" << std::endl;
-    std::cout << "  -W<warning>         Habilitar warning específico" << std::endl;
-    std::cout << "  -Wno-<warning>      Deshabilitar warning específico" << std::endl;
-    std::cout << "  -Werror             Tratar warnings como errores" << std::endl;
-    std::cout << std::endl;
-
-    std::cout << "Opciones de optimización:" << std::endl;
-    std::cout << "  -O0                  Sin optimizaciones" << std::endl;
-    std::cout << "  -O1, -O2, -O3        Nivel de optimización" << std::endl;
-    std::cout << "  -Os                  Optimizar para tamaño" << std::endl;
-    std::cout << std::endl;
-
-    std::cout << "Opciones de debug:" << std::endl;
-    std::cout << "  -g                   Incluir información de debug" << std::endl;
-    std::cout << std::endl;
-
-    std::cout << "Archivos de respuesta:" << std::endl;
-    std::cout << "  @<archivo>          Leer opciones desde archivo de respuesta" << std::endl;
-    std::cout << std::endl;
-
-    std::cout << "Ejemplos:" << std::endl;
-    std::cout << "  cpp20-compiler hello.cpp -o hello.exe" << std::endl;
-    std::cout << "  cpp20-compiler -c main.cpp -I./include" << std::endl;
-    std::cout << "  cpp20-compiler -E main.cpp -o main.i" << std::endl;
-    std::cout << "  cpp20-compiler @build.rsp main.cpp" << std::endl;
-    std::cout << std::endl;
+Termina con 1 si no puede leer un archivo de entrada, con 2 si la orden está mal
+escrita y con 3 si falta una fase.
+)";
 }
 
-void CommandLineParser::showVersion() const {
-    std::cout << "Compilador C++20 versión 1.0.0" << std::endl;
-    std::cout << "Compatible con Windows x64 y MSVC ABI" << std::endl;
-    std::cout << "Soporte completo para C++20 incluyendo módulos, conceptos y corrutinas" << std::endl;
-    std::cout << "Basado en especificación C++20 (N4861)" << std::endl;
-}
-
-void CommandLineParser::showOptionHelp(const std::string& option) const {
-    std::cout << "Ayuda para opción '" << option << "':" << std::endl;
-    // Implementación simplificada - en producción tendría ayuda detallada por opción
-    std::cout << "Opción no documentada aún." << std::endl;
-}
+void CommandLineParser::showVersion() const { std::cout << "cpp20-compiler " << VERSION << '\n'; }
 
 } // namespace cpp20::compiler

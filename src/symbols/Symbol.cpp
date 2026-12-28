@@ -5,6 +5,8 @@
 
 #include <compiler/symbols/Symbol.h>
 
+#include <utility>
+
 namespace cpp20::compiler::symbols {
 
 // ========================================================================

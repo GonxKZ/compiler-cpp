@@ -1,37 +1,14 @@
 #pragma once
 
 #include <compiler/backend/frame/FrameLayout.h>
-#include <vector>
-#include <utility>
 
-// Definición local de ParameterInfo para evitar dependencias circulares
+#include <cstddef>
+#include <utility>
+#include <vector>
+
 namespace cpp20::compiler::backend {
 
-struct ParameterInfo {
-    enum class Kind {
-        Integer,        // Enteros y punteros
-        Float,          // Float/double
-        Vector,         // __m128, __m256
-        Aggregate       // Structs, unions, clases
-    };
-
-    Kind kind;
-    size_t size;        // Tamaño en bytes
-    size_t alignment;   // Alineación requerida
-    bool isSigned;      // Para enteros
-    bool inRegister;    // Si se pasa en registro
-    int registerIndex;  // Índice del registro (-1 si stack)
-
-    ParameterInfo(Kind k = Kind::Integer, size_t sz = 0, size_t align = 0,
-                  bool reg = false, int regIdx = -1, bool sign = false)
-        : kind(k), size(sz), alignment(align), isSigned(sign),
-          inRegister(reg), registerIndex(regIdx) {}
-};
-
-namespace abi {
-    // Forward declaration
-    class ABIContract;
-}
+using ParameterInfo = abi::ABIContract::ParameterInfo;
 
 /**
  * @brief Constructor de frames de pila para x86_64
@@ -48,10 +25,8 @@ public:
 
     /**
      * @brief Construye el layout de un frame
-     * @param params Información de parámetros
-     * @param localSize Tamaño de variables locales
-     * @param spillSize Tamaño de spills
-     * @return Layout del frame
+     *
+     * Los parámetros son los de ABIContract::calculateStackSize, que fija el tamaño.
      */
     FrameLayout buildFrameLayout(
         const std::vector<ParameterInfo>& params,
@@ -59,7 +34,11 @@ public:
         size_t spillSize);
 
     /**
-     * @brief Clasifica parámetros según el ABI
+     * @brief Da un registro a los cuatro primeros parámetros y deja los demás en la pila
+     *
+     * Toma todos por enteros o punteros: a los float y double todavía no les da el suyo,
+     * de XMM0 a XMM3.
+     *
      * @param paramSizes Vector de (size, alignment) para cada parámetro
      * @return Información clasificada de parámetros
      */
