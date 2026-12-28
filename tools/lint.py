@@ -57,8 +57,14 @@ def changed_files(since: str) -> list[str]:
 
 def affects_every_file(name: str) -> bool:
     """Tell whether a change in this file can bring warnings to the ones that are the same."""
-    settings = {".clang-tidy", "CMakeLists.txt", "CMakePresets.json"}
-    return name in settings or name.startswith(("cmake/", "tools/"))
+    settings = {
+        ".clang-tidy",
+        "CMakeLists.txt",
+        "CMakePresets.json",
+        "tools/lint.py",
+        "tools/uv.lock",
+    }
+    return name in settings or name.startswith("cmake/")
 
 
 def reads(compilation: Compilation, files: set[Path]) -> bool:
