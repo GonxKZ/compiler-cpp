@@ -91,7 +91,9 @@ def main() -> int:
         return [name for name in names if name == "build" or name.startswith(".")]
 
     shutil.rmtree(TREE.parent, ignore_errors=True)
-    shutil.copytree(ROOT, TREE, ignore=skip)
+    # Links stay links: compile_commands.json, for clangd, points to nothing until its
+    # preset is built.
+    shutil.copytree(ROOT, TREE, symlinks=True, ignore=skip)
     # Without the preset dev: a deleted line can leave an unused variable, and that
     # warning must not stop the build.
     debug = ["-D", "CMAKE_BUILD_TYPE=Debug"]
