@@ -1,0 +1,10 @@
+# Folders that the build leaves out.
+#
+# Each line has a path, the work package that closes the entry, and the reason. In
+# a path, * stops at a slash and ** does not. P04 removes its files from main, and
+# the tag archive/pre-cleanup keeps them.
+
+src/modules/**                                          P04  Does not compile, and writes the same invented interface for every module
+src/coroutines/**                                       P04  Runs the coroutine to the end instead of suspending it
+src/templates/**                                        P04  Does not compile, and instantiates templates without producing code
+src/constexpr/**                                        P04  Evaluates any variable as 42 and any operation as 0

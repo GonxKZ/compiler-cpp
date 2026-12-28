@@ -21,8 +21,6 @@ CompilerDriver::~CompilerDriver() = default;
 
 int CompilerDriver::run(int argc, char* argv[]) {
     try {
-        auto startTime = std::chrono::high_resolution_clock::now();
-
         // Parse command line arguments con manejo especial
         CompilerOptions options = parseCommandLine(argc, argv);
 
