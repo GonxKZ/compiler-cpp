@@ -9,5 +9,3 @@ Para construir el compilador, empieza por el [README](../README.md). Para cambia
 Un ADR cuenta una decisión técnica: qué se eligió, por qué y qué se descartó.
 
 El resto de documentos de esta carpeta es de 2025 y da por terminadas piezas que no compilan. Se conservan como registro; lo que vale hoy está arriba.
-
-[Un enlace roto](no-existe.md)
