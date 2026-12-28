@@ -1,0 +1,100 @@
+name: Security
+
+on:
+  # From ci.yml, so that required waits for it too.
+  workflow_call:
+  workflow_dispatch:
+  # New advisories appear although nothing changes here.
+  schedule:
+    - cron: "41 5 * * 1"
+
+permissions:
+  contents: read
+
+# The default is bash too, but a step would go on when what fails comes before a pipe.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Each step runs although another one fails, to see everything that there is to fix.
+  checks:
+    name: Secrets, workflows and dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look for secrets in the whole history
+        env:
+          GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        run: docker run --rm --volume "$PWD:/repo:ro" "$GITLEAKS" git --no-banner --redact /repo
+      - name: Run actionlint
+        if: ${{ !cancelled() }}
+        env:
+          ACTIONLINT: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        run: docker run --rm --volume "$PWD:/repo:ro" --workdir /repo "$ACTIONLINT" -color
+      # With the token it also looks for advisories of the actions.
+      - name: Run zizmor
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run zizmor==1.33.1 .github
+      # GoogleTest is the only dependency. The scanner recognizes a library by its files,
+      # when they are in a folder called third_party, and fails if it recognizes none.
+      - name: Look for advisories of GoogleTest
+        if: ${{ !cancelled() }}
+        env:
+          OSV_SCANNER: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+        run: |
+          cmake --preset dev
+          mkdir --parents "$RUNNER_TEMP/code/third_party"
+          mv build/dev/_deps/googletest-src "$RUNNER_TEMP/code/third_party/googletest"
+          docker run --rm --volume "$RUNNER_TEMP/code:/code:ro" "$OSV_SCANNER" scan source --recursive /code
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: c-cpp, build-mode: manual }
+          - { language: actions, build-mode: none }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # to publish what it finds
+    env:
+      # In a pull request it would only report the lines that change, and the rest would
+      # fail in main, after merging.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+      # Without the tests, because GoogleTest would be analysed with them.
+      - name: Build the program
+        if: matrix.language == 'c-cpp'
+        run: |
+          cmake --preset dev -D CPP20_COMPILER_BUILD_TESTS=OFF
+          cmake --build --preset dev
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+      # Publishing the results does not stop anything.
+      - name: Fail if it has found something
+        env:
+          RESULTS: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          jq --raw-output '.runs[].results[] | "\(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"): \(.message.text) (\(.ruleId))"' \
+            "$RESULTS"/*.sarif | tee findings.txt
+          test ! -s findings.txt
