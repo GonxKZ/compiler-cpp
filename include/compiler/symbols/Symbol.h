@@ -1,21 +1,17 @@
 #pragma once
 
 #include <compiler/types/Type.h>
+
+#include <memory>
 #include <string>
 #include <vector>
-#include <memory>
 
 namespace cpp20::compiler::symbols {
 
 /**
  * @brief Tipos de símbolos
  */
-enum class SymbolKind {
-    Variable,
-    Function,
-    Type,
-    Namespace
-};
+enum class SymbolKind { Variable, Function, Type, Namespace };
 
 /**
  * @brief Clase base para todos los símbolos
@@ -42,8 +38,8 @@ private:
  */
 class VariableSymbol : public Symbol {
 public:
-    VariableSymbol(std::string name, const types::Type* type,
-                  bool isConst = false, bool isStatic = false);
+    VariableSymbol(std::string name, const types::Type* type, bool isConst = false,
+                   bool isStatic = false);
 
     bool isConst() const { return isConst_; }
     bool isStatic() const { return isStatic_; }
@@ -61,8 +57,7 @@ private:
 class FunctionSymbol : public Symbol {
 public:
     FunctionSymbol(std::string name, const types::Type* returnType,
-                  std::vector<const types::Type*> paramTypes,
-                  bool isStatic = false);
+                   std::vector<const types::Type*> paramTypes, bool isStatic = false);
 
     const std::vector<const types::Type*>& paramTypes() const { return paramTypes_; }
     bool isStatic() const { return isStatic_; }
@@ -74,4 +69,4 @@ private:
     bool isStatic_;
 };
 
-} // namespace cpp20::compiler::symbols
+}  // namespace cpp20::compiler::symbols

@@ -10,14 +10,9 @@
 namespace cpp20::compiler::diagnostics {
 
 // Diagnostic implementation
-Diagnostic::Diagnostic(
-    DiagnosticLevel level,
-    DiagnosticCode code,
-    SourceLocation location,
-    std::string message
-)
-    : level_(level), code_(code), location_(location), message_(std::move(message)) {
-}
+Diagnostic::Diagnostic(DiagnosticLevel level, DiagnosticCode code, SourceLocation location,
+                       std::string message)
+    : level_(level), code_(code), location_(location), message_(std::move(message)) {}
 
 std::string Diagnostic::formatMessage() const {
     // TODO: Implement proper message formatting with arguments
@@ -36,7 +31,7 @@ DiagnosticCategory Diagnostic::category() const {
     if (codeValue >= 6000 && codeValue < 7000) return DiagnosticCategory::Optimization;
     if (codeValue >= 7000 && codeValue < 8000) return DiagnosticCategory::Deprecated;
 
-    return DiagnosticCategory::Semantic; // Default
+    return DiagnosticCategory::Semantic;  // Default
 }
 
 // Factory methods
@@ -56,4 +51,4 @@ Diagnostic Diagnostic::fatal(DiagnosticCode code, SourceLocation loc, std::strin
     return Diagnostic(DiagnosticLevel::Fatal, code, loc, std::move(msg));
 }
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

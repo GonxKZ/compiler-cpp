@@ -3,16 +3,16 @@
  * @brief Implementación del CompilerDriver
  */
 
-#include <compiler/driver/CompilerDriver.h>
 #include <compiler/driver/CommandLineParser.h>
+#include <compiler/driver/CompilerDriver.h>
+
 #include <iostream>
 
 namespace cpp20::compiler {
 
 CompilerDriver::CompilerDriver()
     : sourceManager_(std::make_shared<diagnostics::SourceManager>()),
-      diagnosticEngine_(std::make_shared<diagnostics::DiagnosticEngine>(sourceManager_)) {
-}
+      diagnosticEngine_(std::make_shared<diagnostics::DiagnosticEngine>(sourceManager_)) {}
 
 CompilerDriver::~CompilerDriver() = default;
 
@@ -55,4 +55,4 @@ ExitCode CompilerDriver::compile(const CompilerOptions& options) {
     return ExitCode::CannotFinish;
 }
 
-} // namespace cpp20::compiler
+}  // namespace cpp20::compiler

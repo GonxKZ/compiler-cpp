@@ -21,10 +21,18 @@ Symbol::~Symbol() = default;
 std::string Symbol::toString() const {
     std::string result;
     switch (kind_) {
-        case SymbolKind::Variable: result = "variable"; break;
-        case SymbolKind::Function: result = "function"; break;
-        case SymbolKind::Type: result = "type"; break;
-        case SymbolKind::Namespace: result = "namespace"; break;
+        case SymbolKind::Variable:
+            result = "variable";
+            break;
+        case SymbolKind::Function:
+            result = "function";
+            break;
+        case SymbolKind::Type:
+            result = "type";
+            break;
+        case SymbolKind::Namespace:
+            result = "namespace";
+            break;
     }
     result += " " + name_;
     return result;
@@ -34,10 +42,9 @@ std::string Symbol::toString() const {
 // VariableSymbol implementation
 // ========================================================================
 
-VariableSymbol::VariableSymbol(std::string name, const types::Type* type,
-                             bool isConst, bool isStatic)
-    : Symbol(SymbolKind::Variable, std::move(name), type),
-      isConst_(isConst), isStatic_(isStatic) {}
+VariableSymbol::VariableSymbol(std::string name, const types::Type* type, bool isConst,
+                               bool isStatic)
+    : Symbol(SymbolKind::Variable, std::move(name), type), isConst_(isConst), isStatic_(isStatic) {}
 
 std::string VariableSymbol::toString() const {
     std::string result = Symbol::toString();
@@ -51,10 +58,10 @@ std::string VariableSymbol::toString() const {
 // ========================================================================
 
 FunctionSymbol::FunctionSymbol(std::string name, const types::Type* returnType,
-                             std::vector<const types::Type*> paramTypes,
-                             bool isStatic)
+                               std::vector<const types::Type*> paramTypes, bool isStatic)
     : Symbol(SymbolKind::Function, std::move(name), returnType),
-      paramTypes_(std::move(paramTypes)), isStatic_(isStatic) {}
+      paramTypes_(std::move(paramTypes)),
+      isStatic_(isStatic) {}
 
 std::string FunctionSymbol::toString() const {
     std::string result = Symbol::toString() + "(";
@@ -66,4 +73,4 @@ std::string FunctionSymbol::toString() const {
     return result;
 }
 
-} // namespace cpp20::compiler::symbols
+}  // namespace cpp20::compiler::symbols

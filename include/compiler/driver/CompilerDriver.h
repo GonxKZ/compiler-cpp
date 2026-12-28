@@ -16,57 +16,57 @@ namespace cpp20::compiler {
  */
 struct CompilerOptions {
     // Fases de compilación
-    bool preprocessOnly = false;        // -E: solo preprocesamiento
-    bool compileOnly = false;           // -c: compilar a objeto, no linkear
-    bool assembleOnly = false;          // -S: generar ensamblador
-    bool linkOnly = false;              // Solo linking
+    bool preprocessOnly = false;  // -E: solo preprocesamiento
+    bool compileOnly = false;     // -c: compilar a objeto, no linkear
+    bool assembleOnly = false;    // -S: generar ensamblador
+    bool linkOnly = false;        // Solo linking
 
     // Salida
-    std::filesystem::path outputFile;   // -o: archivo de salida
-    bool verbose = false;               // -v: verbose output
-    std::string outputFormat;           // Formato de salida (obj, exe, dll)
+    std::filesystem::path outputFile;  // -o: archivo de salida
+    bool verbose = false;              // -v: verbose output
+    std::string outputFormat;          // Formato de salida (obj, exe, dll)
 
     // Optimización
-    int optimizationLevel = 0;          // -O0, -O1, -O2, -O3
-    bool debugInfo = false;             // -g: incluir información de debug
-    bool lto = false;                   // -flto: link-time optimization
+    int optimizationLevel = 0;  // -O0, -O1, -O2, -O3
+    bool debugInfo = false;     // -g: incluir información de debug
+    bool lto = false;           // -flto: link-time optimization
 
     // Lenguaje
-    std::string standard = "c++20";     // -std=c++20
-    bool pedantic = false;              // -pedantic: estrictamente conforme
-    bool msExtensions = false;          // -fms-extensions: extensiones MSVC
-    bool gnuExtensions = false;         // -fgnu-extensions: extensiones GNU
+    std::string standard = "c++20";  // -std=c++20
+    bool pedantic = false;           // -pedantic: estrictamente conforme
+    bool msExtensions = false;       // -fms-extensions: extensiones MSVC
+    bool gnuExtensions = false;      // -fgnu-extensions: extensiones GNU
 
     // Warnings y diagnósticos
-    bool warningsAsErrors = false;      // -Werror
-    int warningLevel = 1;               // -W1, -W2, -W3, -W4
+    bool warningsAsErrors = false;              // -Werror
+    int warningLevel = 1;                       // -W1, -W2, -W3, -W4
     std::vector<std::string> disabledWarnings;  // -Wno-*
     std::vector<std::string> enabledWarnings;   // -W*
 
     // Preprocesador
-    std::vector<std::string> includePaths;     // -I: directorios de include
-    std::vector<std::string> defines;          // -D: definiciones de macro
-    std::vector<std::string> undefines;        // -U: undefinir macros
+    std::vector<std::string> includePaths;  // -I: directorios de include
+    std::vector<std::string> defines;       // -D: definiciones de macro
+    std::vector<std::string> undefines;     // -U: undefinir macros
 
     // Linking
-    std::vector<std::string> libraryPaths;     // -L: directorios de librerías
-    std::vector<std::string> libraries;        // -l: librerías a linkear
-    std::string linkerScript;           // -T: script de linker
+    std::vector<std::string> libraryPaths;  // -L: directorios de librerías
+    std::vector<std::string> libraries;     // -l: librerías a linkear
+    std::string linkerScript;               // -T: script de linker
 
     // Plataforma específica
     std::string targetTriple = "x86_64-pc-windows-msvc";  // Triple LLVM
-    std::string abi = "msvc";             // ABI a usar
+    std::string abi = "msvc";                             // ABI a usar
 
     // Avanzado
-    size_t maxErrors = 100;             // Máximo número de errores
-    std::string saveTemps;              // -save-temps: guardar archivos temporales
+    size_t maxErrors = 100;  // Máximo número de errores
+    std::string saveTemps;   // -save-temps: guardar archivos temporales
 
     // Ayuda y versión
-    bool showHelp = false;              // -h, --help: mostrar ayuda
-    bool showVersion = false;           // -V, --version: mostrar versión
+    bool showHelp = false;     // -h, --help: mostrar ayuda
+    bool showVersion = false;  // -V, --version: mostrar versión
 
     // Archivos de entrada
-    std::vector<std::string> inputFiles; // Archivos fuente de entrada
+    std::vector<std::string> inputFiles;  // Archivos fuente de entrada
 };
 
 /**
@@ -106,4 +106,4 @@ private:
     ExitCode compile(const CompilerOptions& options);
 };
 
-} // namespace cpp20::compiler
+}  // namespace cpp20::compiler

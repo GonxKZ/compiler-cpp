@@ -187,15 +187,15 @@ TEST(ABIContractTest, CalculateStackSize) {
     EXPECT_EQ(size, 48u);  // 8 (return) + 8 (rbp) + 32 (shadow) = 48, aligned to 16 = 48
 
     // Función con parámetros en registros (no afectan stack)
-    params.push_back(ABIContract::ParameterInfo(
-        ABIContract::ParameterInfo::Kind::Integer, 4, 4, true, 0));  // En RCX
+    params.push_back(ABIContract::ParameterInfo(ABIContract::ParameterInfo::Kind::Integer, 4, 4,
+                                                true, 0));  // En RCX
 
     size = ABIContract::calculateStackSize(params, 0, 0);
     EXPECT_EQ(size, 48u);  // Mismo tamaño
 
     // Función con parámetros en stack
-    params.push_back(ABIContract::ParameterInfo(
-        ABIContract::ParameterInfo::Kind::Integer, 4, 4, false, -1));  // En stack
+    params.push_back(ABIContract::ParameterInfo(ABIContract::ParameterInfo::Kind::Integer, 4, 4,
+                                                false, -1));  // En stack
 
     size = ABIContract::calculateStackSize(params, 0, 0);
     EXPECT_EQ(size, 64u);  // 48 + 16 (param aligned) = 64
@@ -313,14 +313,12 @@ TEST(ABIContractTest, ABIConstants) {
 // ========================================================================
 
 TEST(ABIContractTest, ValidationErrorMessages) {
-    EXPECT_EQ(ABIContract::getValidationErrorString(
-        ABIContract::ValidationError::OK), "OK");
+    EXPECT_EQ(ABIContract::getValidationErrorString(ABIContract::ValidationError::OK), "OK");
 
-    EXPECT_EQ(ABIContract::getValidationErrorString(
-        ABIContract::ValidationError::INVALID_FRAME_SIZE),
+    EXPECT_EQ(
+        ABIContract::getValidationErrorString(ABIContract::ValidationError::INVALID_FRAME_SIZE),
         "Tamaño de frame inválido");
 
-    EXPECT_EQ(ABIContract::getValidationErrorString(
-        ABIContract::ValidationError::UNALIGNED_STACK),
-        "Stack no alineado correctamente");
+    EXPECT_EQ(ABIContract::getValidationErrorString(ABIContract::ValidationError::UNALIGNED_STACK),
+              "Stack no alineado correctamente");
 }

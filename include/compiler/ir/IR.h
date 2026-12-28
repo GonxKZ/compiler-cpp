@@ -29,10 +29,10 @@ enum class IRType {
     LongLong,
     Float,
     Double,
-    Pointer,    // Puntero genérico
-    Array,      // Array
-    Struct,     // Struct/class
-    Function    // Tipo función
+    Pointer,  // Puntero genérico
+    Array,    // Array
+    Struct,   // Struct/class
+    Function  // Tipo función
 };
 
 /**
@@ -40,12 +40,11 @@ enum class IRType {
  */
 struct TypeInfo {
     IRType type;
-    size_t size = 0;        // Tamaño en bytes
-    size_t alignment = 1;   // Alineación en bytes
-    std::string typeName;   // Nombre del tipo (para structs, etc.)
+    size_t size = 0;       // Tamaño en bytes
+    size_t alignment = 1;  // Alineación en bytes
+    std::string typeName;  // Nombre del tipo (para structs, etc.)
 
-    TypeInfo(IRType t = IRType::Void, size_t sz = 0, size_t align = 1,
-             const std::string& name = "")
+    TypeInfo(IRType t = IRType::Void, size_t sz = 0, size_t align = 1, const std::string& name = "")
         : type(t), size(sz), alignment(align), typeName(name) {}
 };
 
@@ -55,11 +54,11 @@ struct TypeInfo {
 class IROperand {
 public:
     enum class Kind {
-        Register,       // Registro virtual
-        Immediate,      // Valor inmediato
-        Label,          // Etiqueta
-        Global,         // Variable global
-        Parameter       // Parámetro de función
+        Register,   // Registro virtual
+        Immediate,  // Valor inmediato
+        Label,      // Etiqueta
+        Global,     // Variable global
+        Parameter   // Parámetro de función
     };
 
     IROperand(Kind k = Kind::Register) : kind_(k) {}
@@ -79,15 +78,12 @@ protected:
  */
 class Register : public IROperand {
 public:
-    Register(int id, const TypeInfo& type)
-        : IROperand(Kind::Register), id_(id), type_(type) {}
+    Register(int id, const TypeInfo& type) : IROperand(Kind::Register), id_(id), type_(type) {}
 
     int getId() const { return id_; }
     const TypeInfo& getType() const { return type_; }
 
-    std::string toString() const override {
-        return "%r" + std::to_string(id_);
-    }
+    std::string toString() const override { return "%r" + std::to_string(id_); }
 
 private:
     int id_;
@@ -119,14 +115,11 @@ private:
  */
 class Label : public IROperand {
 public:
-    Label(const std::string& name)
-        : IROperand(Kind::Label), name_(name) {}
+    Label(const std::string& name) : IROperand(Kind::Label), name_(name) {}
 
     const std::string& getName() const { return name_; }
 
-    std::string toString() const override {
-        return name_;
-    }
+    std::string toString() const override { return name_; }
 
 private:
     std::string name_;
@@ -143,9 +136,7 @@ public:
     const std::string& getName() const { return name_; }
     const TypeInfo& getType() const { return type_; }
 
-    std::string toString() const override {
-        return "@" + name_;
-    }
+    std::string toString() const override { return "@" + name_; }
 
 private:
     std::string name_;
@@ -163,9 +154,7 @@ public:
     int getIndex() const { return index_; }
     const TypeInfo& getType() const { return type_; }
 
-    std::string toString() const override {
-        return "%arg" + std::to_string(index_);
-    }
+    std::string toString() const override { return "%arg" + std::to_string(index_); }
 
 private:
     int index_;
@@ -177,25 +166,53 @@ private:
  */
 enum class IROpcode {
     // Operaciones aritméticas
-    Add, Sub, Mul, Div, Mod, Neg,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Neg,
 
     // Operaciones de comparación
-    CmpEQ, CmpNE, CmpLT, CmpLE, CmpGT, CmpGE,
+    CmpEQ,
+    CmpNE,
+    CmpLT,
+    CmpLE,
+    CmpGT,
+    CmpGE,
 
     // Operaciones lógicas
-    And, Or, Xor, Not, Shl, Shr,
+    And,
+    Or,
+    Xor,
+    Not,
+    Shl,
+    Shr,
 
     // Operaciones de memoria
-    Load, Store, Alloca, GetElementPtr,
+    Load,
+    Store,
+    Alloca,
+    GetElementPtr,
 
     // Operaciones de control de flujo
-    Br, BrCond, Call, Ret,
+    Br,
+    BrCond,
+    Call,
+    Ret,
 
     // Operaciones de conversión
-    Trunc, ZExt, SExt, FPTrunc, FPExt, FPToSI, SIToFP,
+    Trunc,
+    ZExt,
+    SExt,
+    FPTrunc,
+    FPExt,
+    FPToSI,
+    SIToFP,
 
     // Operaciones especiales
-    Phi, Select
+    Phi,
+    Select
 };
 
 /**
@@ -212,18 +229,12 @@ public:
     const TypeInfo& getResultType() const { return resultType_; }
 
     // Operandos
-    void addOperand(std::shared_ptr<IROperand> operand) {
-        operands_.push_back(operand);
-    }
+    void addOperand(std::shared_ptr<IROperand> operand) { operands_.push_back(operand); }
 
-    const std::vector<std::shared_ptr<IROperand>>& getOperands() const {
-        return operands_;
-    }
+    const std::vector<std::shared_ptr<IROperand>>& getOperands() const { return operands_; }
 
     // Resultado (registro destino)
-    void setResult(std::shared_ptr<Register> result) {
-        result_ = result;
-    }
+    void setResult(std::shared_ptr<Register> result) { result_ = result; }
 
     std::shared_ptr<Register> getResult() const { return result_; }
 
@@ -242,7 +253,7 @@ protected:
 class BinaryInstruction : public IRInstruction {
 public:
     BinaryInstruction(IROpcode opcode, std::shared_ptr<IROperand> left,
-                     std::shared_ptr<IROperand> right, const TypeInfo& resultType)
+                      std::shared_ptr<IROperand> right, const TypeInfo& resultType)
         : IRInstruction(opcode, resultType) {
         addOperand(left);
         addOperand(right);
@@ -257,7 +268,7 @@ public:
 class UnaryInstruction : public IRInstruction {
 public:
     UnaryInstruction(IROpcode opcode, std::shared_ptr<IROperand> operand,
-                    const TypeInfo& resultType)
+                     const TypeInfo& resultType)
         : IRInstruction(opcode, resultType) {
         addOperand(operand);
     }
@@ -297,17 +308,15 @@ public:
  */
 class BranchInstruction : public IRInstruction {
 public:
-    BranchInstruction(std::shared_ptr<IROperand> condition,
-                     std::shared_ptr<Label> trueLabel,
-                     std::shared_ptr<Label> falseLabel)
+    BranchInstruction(std::shared_ptr<IROperand> condition, std::shared_ptr<Label> trueLabel,
+                      std::shared_ptr<Label> falseLabel)
         : IRInstruction(IROpcode::BrCond) {
         addOperand(condition);
         addOperand(trueLabel);
         addOperand(falseLabel);
     }
 
-    BranchInstruction(std::shared_ptr<Label> target)
-        : IRInstruction(IROpcode::Br) {
+    BranchInstruction(std::shared_ptr<Label> target) : IRInstruction(IROpcode::Br) {
         addOperand(target);
     }
 
@@ -319,8 +328,7 @@ public:
  */
 class ReturnInstruction : public IRInstruction {
 public:
-    ReturnInstruction(std::shared_ptr<IROperand> value = nullptr)
-        : IRInstruction(IROpcode::Ret) {
+    ReturnInstruction(std::shared_ptr<IROperand> value = nullptr) : IRInstruction(IROpcode::Ret) {
         if (value) {
             addOperand(value);
         }
@@ -335,8 +343,7 @@ public:
 class CallInstruction : public IRInstruction {
 public:
     CallInstruction(std::shared_ptr<IROperand> function,
-                   const std::vector<std::shared_ptr<IROperand>>& args,
-                   const TypeInfo& resultType)
+                    const std::vector<std::shared_ptr<IROperand>>& args, const TypeInfo& resultType)
         : IRInstruction(IROpcode::Call, resultType) {
         addOperand(function);
         for (auto& arg : args) {
@@ -352,8 +359,7 @@ public:
  */
 class BasicBlock {
 public:
-    BasicBlock(const std::string& name)
-        : name_(name), label_(std::make_shared<Label>(name)) {}
+    BasicBlock(const std::string& name) : name_(name), label_(std::make_shared<Label>(name)) {}
 
     void addInstruction(std::unique_ptr<IRInstruction> instruction) {
         instructions_.push_back(std::move(instruction));
@@ -383,9 +389,7 @@ public:
                const std::vector<TypeInfo>& paramTypes)
         : name_(name), returnType_(returnType), paramTypes_(paramTypes) {}
 
-    void addBasicBlock(std::unique_ptr<BasicBlock> block) {
-        blocks_.push_back(std::move(block));
-    }
+    void addBasicBlock(std::unique_ptr<BasicBlock> block) { blocks_.push_back(std::move(block)); }
 
     void addParameter(const std::string& name, const TypeInfo& type) {
         paramNames_.push_back(name);
@@ -414,7 +418,7 @@ private:
 class IRGlobalVariable {
 public:
     IRGlobalVariable(const std::string& name, const TypeInfo& type,
-                    std::shared_ptr<IROperand> initializer = nullptr)
+                     std::shared_ptr<IROperand> initializer = nullptr)
         : name_(name), type_(type), initializer_(initializer) {}
 
     const std::string& getName() const { return name_; }
@@ -474,40 +478,39 @@ public:
 
     // Creación de instrucciones
     std::unique_ptr<BinaryInstruction> createBinary(IROpcode opcode,
-                                                   std::shared_ptr<IROperand> left,
-                                                   std::shared_ptr<IROperand> right,
-                                                   const TypeInfo& resultType);
+                                                    std::shared_ptr<IROperand> left,
+                                                    std::shared_ptr<IROperand> right,
+                                                    const TypeInfo& resultType);
 
     std::unique_ptr<UnaryInstruction> createUnary(IROpcode opcode,
-                                                 std::shared_ptr<IROperand> operand,
-                                                 const TypeInfo& resultType);
+                                                  std::shared_ptr<IROperand> operand,
+                                                  const TypeInfo& resultType);
 
     std::unique_ptr<LoadInstruction> createLoad(std::shared_ptr<IROperand> address,
-                                               const TypeInfo& resultType);
+                                                const TypeInfo& resultType);
 
     std::unique_ptr<StoreInstruction> createStore(std::shared_ptr<IROperand> value,
-                                                 std::shared_ptr<IROperand> address);
+                                                  std::shared_ptr<IROperand> address);
 
     std::unique_ptr<BranchInstruction> createBranch(std::shared_ptr<Label> target);
 
     std::unique_ptr<BranchInstruction> createConditionalBranch(std::shared_ptr<IROperand> condition,
-                                                              std::shared_ptr<Label> trueLabel,
-                                                              std::shared_ptr<Label> falseLabel);
+                                                               std::shared_ptr<Label> trueLabel,
+                                                               std::shared_ptr<Label> falseLabel);
 
     std::unique_ptr<ReturnInstruction> createReturn(std::shared_ptr<IROperand> value = nullptr);
 
     std::unique_ptr<CallInstruction> createCall(std::shared_ptr<IROperand> function,
-                                               const std::vector<std::shared_ptr<IROperand>>& args,
-                                               const TypeInfo& resultType);
+                                                const std::vector<std::shared_ptr<IROperand>>& args,
+                                                const TypeInfo& resultType);
 
     // Gestión de bloques
     std::unique_ptr<BasicBlock> createBasicBlock(const std::string& name);
-    std::unique_ptr<IRFunction> createFunction(const std::string& name,
-                                              const TypeInfo& returnType,
-                                              const std::vector<TypeInfo>& paramTypes);
-    std::unique_ptr<IRGlobalVariable> createGlobalVariable(const std::string& name,
-                                                          const TypeInfo& type,
-                                                          std::shared_ptr<IROperand> initializer = nullptr);
+    std::unique_ptr<IRFunction> createFunction(const std::string& name, const TypeInfo& returnType,
+                                               const std::vector<TypeInfo>& paramTypes);
+    std::unique_ptr<IRGlobalVariable> createGlobalVariable(
+        const std::string& name, const TypeInfo& type,
+        std::shared_ptr<IROperand> initializer = nullptr);
     std::unique_ptr<IRModule> createModule(const std::string& name);
 
 private:
@@ -515,4 +518,4 @@ private:
     int nextLabelId_ = 0;
 };
 
-} // namespace cpp20::compiler::ir
+}  // namespace cpp20::compiler::ir

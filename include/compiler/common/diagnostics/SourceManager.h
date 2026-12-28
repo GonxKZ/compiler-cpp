@@ -18,36 +18,27 @@ namespace cpp20::compiler::diagnostics {
 /**
  * @brief Información de codificación de un archivo
  */
-enum class Encoding {
-    UTF8,
-    UTF16_LE,
-    UTF16_BE,
-    UTF32_LE,
-    UTF32_BE,
-    LATIN1,
-    ASCII,
-    UNKNOWN
-};
+enum class Encoding { UTF8, UTF16_LE, UTF16_BE, UTF32_LE, UTF32_BE, LATIN1, ASCII, UNKNOWN };
 
 /**
  * @brief Información sobre un archivo fuente con soporte completo para C++20
  */
 struct SourceFile {
-    uint32_t id;                           // ID único del archivo
-    std::filesystem::path path;           // Ruta completa del archivo
-    std::string rawContent;               // Contenido raw sin procesar
-    std::string normalizedContent;        // Contenido normalizado (UTF-8, \n)
-    std::vector<uint32_t> lineOffsets;    // Offsets de inicio de cada línea
-    std::string displayName;              // Nombre para mostrar (puede ser relativo)
-    Encoding encoding = Encoding::UNKNOWN; // Codificación detectada
-    bool isPreprocessed = false;          // Si el contenido ya está preprocesado
-    bool isHeaderUnit = false;           // Si es una unidad de encabezado
-    std::filesystem::file_time_type lastModified; // Última modificación
-    size_t fileSize = 0;                 // Tamaño del archivo en bytes
+    uint32_t id;                                   // ID único del archivo
+    std::filesystem::path path;                    // Ruta completa del archivo
+    std::string rawContent;                        // Contenido raw sin procesar
+    std::string normalizedContent;                 // Contenido normalizado (UTF-8, \n)
+    std::vector<uint32_t> lineOffsets;             // Offsets de inicio de cada línea
+    std::string displayName;                       // Nombre para mostrar (puede ser relativo)
+    Encoding encoding = Encoding::UNKNOWN;         // Codificación detectada
+    bool isPreprocessed = false;                   // Si el contenido ya está preprocesado
+    bool isHeaderUnit = false;                     // Si es una unidad de encabezado
+    std::filesystem::file_time_type lastModified;  // Última modificación
+    size_t fileSize = 0;                           // Tamaño del archivo en bytes
 
     // Mapeos para preprocesador y módulos
-    std::unordered_map<uint32_t, SourceLocation> offsetToOriginalLocation; // Para #line
-    std::unordered_map<uint32_t, std::string> macroExpansions; // Expansiones de macros
+    std::unordered_map<uint32_t, SourceLocation> offsetToOriginalLocation;  // Para #line
+    std::unordered_map<uint32_t, std::string> macroExpansions;              // Expansiones de macros
 
     SourceFile(uint32_t fileId, std::filesystem::path filePath, std::string text,
                Encoding textEncoding = Encoding::UTF8);
@@ -91,9 +82,8 @@ public:
     void addUserPath(const std::filesystem::path& path);
     void clearPaths();
 
-    std::optional<std::filesystem::path> findInclude(
-        const std::string& includeName,
-        bool isSystemInclude) const;
+    std::optional<std::filesystem::path> findInclude(const std::string& includeName,
+                                                     bool isSystemInclude) const;
 
 private:
     std::vector<std::filesystem::path> systemPaths_;
@@ -125,9 +115,8 @@ public:
      * @param isHeaderUnit Si es una unidad de encabezado
      * @return ID del archivo o 0 si falló
      */
-    uint32_t loadFile(const std::filesystem::path& path,
-                     const std::string& displayName = "",
-                     bool isHeaderUnit = false);
+    uint32_t loadFile(const std::filesystem::path& path, const std::string& displayName = "",
+                      bool isHeaderUnit = false);
 
     /**
      * @brief Crea un archivo fuente virtual
@@ -135,8 +124,7 @@ public:
      * @param displayName Nombre para mostrar
      * @return ID del archivo
      */
-    uint32_t createVirtualFile(std::string content,
-                              const std::string& displayName);
+    uint32_t createVirtualFile(std::string content, const std::string& displayName);
 
     /**
      * @brief Precarga archivos de encabezado comunes
@@ -153,9 +141,8 @@ public:
      * @param isSystemInclude Si es un include de sistema
      * @return ID del archivo incluido o 0 si no encontrado
      */
-    uint32_t findAndLoadInclude(const std::string& includeName,
-                               uint32_t currentFileId,
-                               bool isSystemInclude);
+    uint32_t findAndLoadInclude(const std::string& includeName, uint32_t currentFileId,
+                                bool isSystemInclude);
 
     /**
      * @brief Configura rutas de búsqueda de includes
@@ -233,9 +220,8 @@ public:
      * @param afterLines Número de líneas después
      * @return Texto de las líneas con numeración
      */
-    std::string getContextLines(const SourceLocation& location,
-                               int beforeLines = 1,
-                               int afterLines = 1) const;
+    std::string getContextLines(const SourceLocation& location, int beforeLines = 1,
+                                int afterLines = 1) const;
 
     // === SOPORTE PARA PREPROCESADOR ===
 
@@ -252,7 +238,7 @@ public:
      * @param originalLocation Ubicación original
      */
     void registerLineMapping(const SourceLocation& currentLocation,
-                           const SourceLocation& originalLocation);
+                             const SourceLocation& originalLocation);
 
     // === GESTIÓN DE HEADER UNITS ===
 
@@ -305,13 +291,13 @@ private:
     uint32_t assignFileId();
     std::vector<uint32_t> computeLineOffsets(const std::string& content) const;
     bool loadFileContent(const std::filesystem::path& path, std::string& content,
-                        Encoding& encoding, std::filesystem::file_time_type& lastModified) const;
+                         Encoding& encoding, std::filesystem::file_time_type& lastModified) const;
     std::string readFileToString(const std::filesystem::path& path) const;
     std::string decodeContent(const std::string& rawContent, Encoding encoding) const;
     std::string computeContentHash(const std::string& content) const;
     bool isCacheValid(const std::filesystem::path& path, const IncludeCacheEntry& entry) const;
-    void updateIncludeCache(const std::string& includeName, const std::filesystem::path& resolvedPath,
-                           uint32_t fileId);
+    void updateIncludeCache(const std::string& includeName,
+                            const std::filesystem::path& resolvedPath, uint32_t fileId);
 };
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

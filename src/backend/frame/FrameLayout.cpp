@@ -9,4 +9,4 @@ namespace cpp20::compiler::backend {
 
 // Aquí no hay nada que implementar: FrameLayout es un alias de ABIContract::FrameLayout
 
-} // namespace cpp20::compiler::backend
+}  // namespace cpp20::compiler::backend

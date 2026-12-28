@@ -4,6 +4,7 @@
  */
 
 #include <compiler/backend/abi/ABIContract.h>
+
 #include <algorithm>
 #include <cstdint>
 
@@ -48,9 +49,8 @@ bool ABIContract::validateFrameLayout(const FrameLayout& layout) {
     return true;
 }
 
-ABIContract::ParameterInfo ABIContract::classifyParameter(
-    size_t size, size_t alignment, bool isFloat, bool isSigned) {
-
+ABIContract::ParameterInfo ABIContract::classifyParameter(size_t size, size_t alignment,
+                                                          bool isFloat, bool isSigned) {
     ParameterInfo info(ParameterInfo::Kind::Integer, size, alignment, false, -1, isSigned);
 
     // Parámetros vectoriales
@@ -76,9 +76,8 @@ ABIContract::ParameterInfo ABIContract::classifyParameter(
     return info;
 }
 
-ABIContract::ReturnInfo ABIContract::classifyReturn(
-    size_t size, size_t alignment, bool isFloat, bool isAggregate) {
-
+ABIContract::ReturnInfo ABIContract::classifyReturn(size_t size, size_t alignment, bool isFloat,
+                                                    bool isAggregate) {
     ReturnInfo info;
     info.size = size;
 
@@ -190,4 +189,4 @@ size_t ABIContract::alignOffset(size_t offset, size_t alignment) {
     return (offset + alignment - 1) & ~(alignment - 1);
 }
 
-} // namespace cpp20::compiler::backend::abi
+}  // namespace cpp20::compiler::backend::abi

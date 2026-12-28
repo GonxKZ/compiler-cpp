@@ -52,14 +52,14 @@ public:
      * @brief Opciones de configuración del motor de diagnósticos
      */
     struct Options {
-        bool showWarnings = true;           // Mostrar advertencias
-        bool showNotes = true;              // Mostrar notas
-        bool showColors = true;             // Usar colores en salida
-        bool showSourceLines = true;        // Mostrar líneas de código fuente
-        bool showFixIts = true;             // Mostrar sugerencias de corrección
-        int maxErrors = 100;                // Máximo número de errores antes de detener
-        bool fatalErrors = false;           // Tratar errores como fatales
-        std::string outputFile;             // Archivo de salida (vacío = stderr)
+        bool showWarnings = true;     // Mostrar advertencias
+        bool showNotes = true;        // Mostrar notas
+        bool showColors = true;       // Usar colores en salida
+        bool showSourceLines = true;  // Mostrar líneas de código fuente
+        bool showFixIts = true;       // Mostrar sugerencias de corrección
+        int maxErrors = 100;          // Máximo número de errores antes de detener
+        bool fatalErrors = false;     // Tratar errores como fatales
+        std::string outputFile;       // Archivo de salida (vacío = stderr)
     };
 
     // Constructor y destructor
@@ -76,8 +76,8 @@ public:
 
     // Emisión de diagnósticos
     void emit(const Diagnostic& diagnostic);
-    void emit(DiagnosticLevel level, DiagnosticCode code,
-              SourceLocation location, std::string message);
+    void emit(DiagnosticLevel level, DiagnosticCode code, SourceLocation location,
+              std::string message);
 
     // Métodos convenientes para tipos comunes de diagnóstico
     void reportError(DiagnosticCode code, SourceLocation loc, std::string msg);
@@ -164,4 +164,4 @@ private:
     std::vector<Diagnostic> diagnostics_;
 };
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

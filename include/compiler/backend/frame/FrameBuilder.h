@@ -28,10 +28,8 @@ public:
      *
      * Los parámetros son los de ABIContract::calculateStackSize, que fija el tamaño.
      */
-    FrameLayout buildFrameLayout(
-        const std::vector<ParameterInfo>& params,
-        size_t localSize,
-        size_t spillSize);
+    FrameLayout buildFrameLayout(const std::vector<ParameterInfo>& params, size_t localSize,
+                                 size_t spillSize);
 
     /**
      * @brief Da un registro a los cuatro primeros parámetros y deja los demás en la pila
@@ -60,4 +58,4 @@ public:
     bool validateFrame(const FrameLayout& layout);
 };
 
-} // namespace cpp20::compiler::backend
+}  // namespace cpp20::compiler::backend

@@ -1,8 +1,8 @@
 #pragma once
 
+#include <compare>
 #include <cstdint>
 #include <string>
-#include <compare>
 
 namespace cpp20::compiler::diagnostics {
 
@@ -18,12 +18,8 @@ public:
     // Constructores
     constexpr SourceLocation() noexcept = default;
 
-    constexpr SourceLocation(
-        uint32_t line,
-        uint32_t column,
-        uint32_t offset = 0,
-        uint32_t fileId = 0
-    ) noexcept
+    constexpr SourceLocation(uint32_t line, uint32_t column, uint32_t offset = 0,
+                             uint32_t fileId = 0) noexcept
         : line_(line), column_(column), offset_(offset), fileId_(fileId) {}
 
     // Getters
@@ -53,27 +49,21 @@ public:
     }
 
     // Utilidades
-    constexpr bool isValid() const noexcept {
-        return line_ > 0 && column_ > 0;
-    }
+    constexpr bool isValid() const noexcept { return line_ > 0 && column_ > 0; }
 
-    constexpr bool isInvalid() const noexcept {
-        return !isValid();
-    }
+    constexpr bool isInvalid() const noexcept { return !isValid(); }
 
     // Conversión a string para debugging
     std::string toString() const;
 
     // Constantes útiles
-    static constexpr SourceLocation invalid() noexcept {
-        return SourceLocation(0, 0, 0, 0);
-    }
+    static constexpr SourceLocation invalid() noexcept { return SourceLocation(0, 0, 0, 0); }
 
 private:
-    uint32_t line_ = 0;     // Número de línea (1-based)
-    uint32_t column_ = 0;   // Número de columna (1-based)
-    uint32_t offset_ = 0;   // Offset absoluto en el archivo
-    uint32_t fileId_ = 0;   // ID del archivo en el SourceManager
+    uint32_t line_ = 0;    // Número de línea (1-based)
+    uint32_t column_ = 0;  // Número de columna (1-based)
+    uint32_t offset_ = 0;  // Offset absoluto en el archivo
+    uint32_t fileId_ = 0;  // ID del archivo en el SourceManager
 };
 
 /**
@@ -98,13 +88,9 @@ public:
     void setEnd(SourceLocation end) noexcept { end_ = end; }
 
     // Utilidades
-    constexpr bool isValid() const noexcept {
-        return start_.isValid() && end_.isValid();
-    }
+    constexpr bool isValid() const noexcept { return start_.isValid() && end_.isValid(); }
 
-    constexpr bool isEmpty() const noexcept {
-        return start_ == end_;
-    }
+    constexpr bool isEmpty() const noexcept { return start_ == end_; }
 
     // Longitud del rango
     constexpr uint32_t length() const noexcept {
@@ -125,4 +111,4 @@ private:
     SourceLocation end_;
 };
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

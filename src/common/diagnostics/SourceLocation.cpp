@@ -4,6 +4,7 @@
  */
 
 #include <compiler/common/diagnostics/SourceLocation.h>
+
 #include <format>
 
 namespace cpp20::compiler::diagnostics {
@@ -24,4 +25,4 @@ std::string SourceRange::toString() const {
     return std::format("{} - {}", start_.toString(), end_.toString());
 }
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

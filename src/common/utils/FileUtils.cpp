@@ -18,13 +18,9 @@ namespace fs = std::filesystem;
 // Funciones de manipulación de archivos
 // ========================================================================
 
-bool fileExists(const std::string& path) {
-    return fs::exists(path);
-}
+bool fileExists(const std::string& path) { return fs::exists(path); }
 
-bool directoryExists(const std::string& path) {
-    return fs::exists(path) && fs::is_directory(path);
-}
+bool directoryExists(const std::string& path) { return fs::exists(path) && fs::is_directory(path); }
 
 std::string getFileExtension(const std::string& path) {
     fs::path p(path);
@@ -94,4 +90,4 @@ std::vector<std::string> listFiles(const std::string& directory, const std::stri
     return files;
 }
 
-} // namespace cpp20::compiler::common::utils
+}  // namespace cpp20::compiler::common::utils

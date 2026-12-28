@@ -66,7 +66,8 @@ bool CommandLineParser::parseArguments(const std::vector<std::string>& args,
     return true;
 }
 
-bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseFile, CompilerOptions& options) {
+bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseFile,
+                                          CompilerOptions& options) {
     // Evitar recursión infinita
     if (std::find(openResponseFiles_.begin(), openResponseFiles_.end(), responseFile) !=
         openResponseFiles_.end()) {
@@ -160,7 +161,7 @@ bool CommandLineParser::parseFlag(const std::string& flag, CompilerOptions& opti
 
     // Warnings
     if (flag == "-w") {
-        options.warningLevel = 0; // Deshabilitar warnings
+        options.warningLevel = 0;  // Deshabilitar warnings
         return true;
     }
 
@@ -191,7 +192,7 @@ bool CommandLineParser::parseFlag(const std::string& flag, CompilerOptions& opti
     }
 
     if (flag == "-Os") {
-        options.optimizationLevel = 2; // Optimize for size
+        options.optimizationLevel = 2;  // Optimize for size
         return true;
     }
 
@@ -332,7 +333,8 @@ bool CommandLineParser::parseCompoundOption(const std::string& arg, CompilerOpti
     return false;
 }
 
-void CommandLineParser::parseWarningOption(const std::string& warningSpec, bool enable, CompilerOptions& options) {
+void CommandLineParser::parseWarningOption(const std::string& warningSpec, bool enable,
+                                           CompilerOptions& options) {
     if (enable) {
         options.enabledWarnings.push_back(warningSpec);
     } else {
@@ -348,7 +350,8 @@ bool CommandLineParser::validateOptions(const CompilerOptions& options) const {
     if (options.assembleOnly) phaseCount++;
 
     if (phaseCount > 1) {
-        std::cerr << "Error: solo se puede especificar una fase de compilación (-E, -S, -c)" << std::endl;
+        std::cerr << "Error: solo se puede especificar una fase de compilación (-E, -S, -c)"
+                  << std::endl;
         return false;
     }
 
@@ -358,8 +361,8 @@ bool CommandLineParser::validateOptions(const CompilerOptions& options) const {
     }
 
     // Validar standard
-    if (options.standard != "c++20" && options.standard != "c++17" &&
-        options.standard != "c++14" && options.standard != "c++11") {
+    if (options.standard != "c++20" && options.standard != "c++17" && options.standard != "c++14" &&
+        options.standard != "c++11") {
         std::cerr << "Error: standard no soportado '" << options.standard << "'" << std::endl;
         return false;
     }
@@ -394,12 +397,12 @@ std::optional<std::vector<std::string>> CommandLineParser::readResponseFile(
         }
 
         // Trim whitespace
-        line.erase(line.begin(), std::find_if(line.begin(), line.end(), [](unsigned char ch) {
-            return !std::isspace(ch);
-        }));
-        line.erase(std::find_if(line.rbegin(), line.rend(), [](unsigned char ch) {
-            return !std::isspace(ch);
-        }).base(), line.end());
+        line.erase(line.begin(), std::find_if(line.begin(), line.end(),
+                                              [](unsigned char ch) { return !std::isspace(ch); }));
+        line.erase(std::find_if(line.rbegin(), line.rend(),
+                                [](unsigned char ch) { return !std::isspace(ch); })
+                       .base(),
+                   line.end());
 
         if (!line.empty()) {
             // Parsear línea en argumentos (simple split por espacios)
@@ -442,4 +445,4 @@ escrita y con 3 si falta una fase.
 
 void CommandLineParser::showVersion() const { std::cout << "cpp20-compiler " << VERSION << '\n'; }
 
-} // namespace cpp20::compiler
+}  // namespace cpp20::compiler

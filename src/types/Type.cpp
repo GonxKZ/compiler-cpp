@@ -32,6 +32,7 @@
  */
 
 #include <compiler/types/Type.h>
+
 #include <sstream>
 
 namespace cpp20::compiler::types {
@@ -80,38 +81,71 @@ public:
     std::string toString() const override {
         std::string result;
         switch (basicKind_) {
-            case BasicKind::Void: result = "void"; break;
-            case BasicKind::Bool: result = "bool"; break;
-            case BasicKind::Char: result = "char"; break;
-            case BasicKind::Short: result = "short"; break;
-            case BasicKind::Int: result = "int"; break;
-            case BasicKind::Long: result = "long"; break;
-            case BasicKind::LongLong: result = "long long"; break;
-            case BasicKind::Float: result = "float"; break;
-            case BasicKind::Double: result = "double"; break;
-            case BasicKind::LongDouble: result = "long double"; break;
+            case BasicKind::Void:
+                result = "void";
+                break;
+            case BasicKind::Bool:
+                result = "bool";
+                break;
+            case BasicKind::Char:
+                result = "char";
+                break;
+            case BasicKind::Short:
+                result = "short";
+                break;
+            case BasicKind::Int:
+                result = "int";
+                break;
+            case BasicKind::Long:
+                result = "long";
+                break;
+            case BasicKind::LongLong:
+                result = "long long";
+                break;
+            case BasicKind::Float:
+                result = "float";
+                break;
+            case BasicKind::Double:
+                result = "double";
+                break;
+            case BasicKind::LongDouble:
+                result = "long double";
+                break;
         }
 
         // Add CV qualifiers
-        if (cv() == CVQualifier::Const) result = "const " + result;
-        else if (cv() == CVQualifier::Volatile) result = "volatile " + result;
-        else if (cv() == CVQualifier::ConstVolatile) result = "const volatile " + result;
+        if (cv() == CVQualifier::Const)
+            result = "const " + result;
+        else if (cv() == CVQualifier::Volatile)
+            result = "volatile " + result;
+        else if (cv() == CVQualifier::ConstVolatile)
+            result = "const volatile " + result;
 
         return result;
     }
 
     size_t size() const override {
         switch (basicKind_) {
-            case BasicKind::Void: return 0;
-            case BasicKind::Bool: return 1;
-            case BasicKind::Char: return 1;
-            case BasicKind::Short: return 2;
-            case BasicKind::Int: return 4;
-            case BasicKind::Long: return 8;
-            case BasicKind::LongLong: return 8;
-            case BasicKind::Float: return 4;
-            case BasicKind::Double: return 8;
-            case BasicKind::LongDouble: return 16;
+            case BasicKind::Void:
+                return 0;
+            case BasicKind::Bool:
+                return 1;
+            case BasicKind::Char:
+                return 1;
+            case BasicKind::Short:
+                return 2;
+            case BasicKind::Int:
+                return 4;
+            case BasicKind::Long:
+                return 8;
+            case BasicKind::LongLong:
+                return 8;
+            case BasicKind::Float:
+                return 4;
+            case BasicKind::Double:
+                return 8;
+            case BasicKind::LongDouble:
+                return 16;
         }
         return 0;
     }
@@ -120,9 +154,7 @@ public:
         return size();  // Basic types are self-aligned
     }
 
-    bool isComplete() const override {
-        return basicKind_ != BasicKind::Void;
-    }
+    bool isComplete() const override { return basicKind_ != BasicKind::Void; }
 
     bool equals(const Type* other) const override {
         if (!Type::equals(other)) return false;
@@ -162,4 +194,4 @@ std::unique_ptr<Type> makeDoubleType(CVQualifier cv) {
     return std::make_unique<BasicType>(BasicType::BasicKind::Double, cv);
 }
 
-} // namespace cpp20::compiler::types
+}  // namespace cpp20::compiler::types
