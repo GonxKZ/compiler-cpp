@@ -15,10 +15,20 @@
 
 namespace cpp20::compiler {
 
+namespace {
+
+// Si cada archivo nombra dos veces al siguiente, 31 bastan para leer el último 2^30
+// veces. Con este límite también cabe en la pila de Windows, de 1 MB, una cadena de
+// archivos que se nombran uno a otro.
+constexpr int MAX_RESPONSE_FILES = 200;
+
+}  // namespace
+
 CommandLineParser::CommandLineParser() = default;
 
 bool CommandLineParser::parse(int argc, char* argv[], CompilerOptions& options) {
     openResponseFiles_.clear();
+    responseFilesRead_ = 0;
 
     std::vector<std::string> args;
     for (int i = 1; i < argc; ++i) {
@@ -58,6 +68,12 @@ bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseF
     if (std::find(openResponseFiles_.begin(), openResponseFiles_.end(), responseFile) !=
         openResponseFiles_.end()) {
         std::cerr << "Error: el archivo de respuesta " << responseFile << " se incluye a sí mismo\n";
+        return false;
+    }
+
+    if (++responseFilesRead_ > MAX_RESPONSE_FILES) {
+        std::cerr << "Error: la orden lee más de " << MAX_RESPONSE_FILES
+                  << " archivos de respuesta\n";
         return false;
     }
 

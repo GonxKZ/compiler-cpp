@@ -109,6 +109,7 @@ private:
 
     // Estado interno
     std::vector<std::filesystem::path> openResponseFiles_; // Para evitar recursión
+    int responseFilesRead_ = 0;  // Contando las veces que se repite cada uno
 };
 
 } // namespace cpp20::compiler

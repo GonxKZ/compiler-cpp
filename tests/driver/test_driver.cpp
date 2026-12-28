@@ -137,6 +137,12 @@ TEST(DriverTest, ExplainsEachUsageErrorOnce) {
     write("opcion.rsp", "--inventada");
     write("bucle.rsp", "a.cpp @bucle.rsp");
     std::filesystem::create_directory("carpeta");
+    // Each one names the next one twice, so nine files are read 511 times.
+    write("doble0.rsp", "");
+    for (int i = 1; i < 9; ++i) {
+        const std::string next = "@doble" + std::to_string(i - 1) + ".rsp";
+        write("doble" + std::to_string(i) + ".rsp", next + ' ' + next);
+    }
 
     const std::vector<std::pair<std::vector<std::string>, std::string>> cases{
         {{}, "archivos de entrada"},
@@ -146,6 +152,7 @@ TEST(DriverTest, ExplainsEachUsageErrorOnce) {
         {{"@no-existe.rsp", "a.cpp"}, "no-existe.rsp"},
         {{"@carpeta", "a.cpp"}, "carpeta"},
         {{"@bucle.rsp"}, "bucle.rsp"},
+        {{"@doble8.rsp", "a.cpp"}, "más de 200 archivos de respuesta"},
         {{"a.cpp", "-o"}, "'-o'"},
         {{"-c", "-E", "a.cpp"}, "una fase"},
         {{"-std=c++98", "a.cpp"}, "'c++98'"},
@@ -167,6 +174,18 @@ TEST(DriverTest, ReadsEveryArgumentOfAResponseFile) {
     EXPECT_EQ(result.exitCode, 3);
     EXPECT_THAT(result.out, HasSubstr("a.cpp"));
     EXPECT_THAT(result.out, HasSubstr("b.cpp"));
+}
+
+// 200 is the limit, also when each file is inside another: it has to fit in the stack.
+TEST(DriverTest, ReadsAsManyResponseFilesAsTheLimitAllows) {
+    write("a.cpp", "");
+    write("1.rsp", "");
+    for (int i = 2; i <= 201; ++i) {
+        write(std::to_string(i) + ".rsp", "@" + std::to_string(i - 1) + ".rsp");
+    }
+
+    EXPECT_EQ(runDriver({"@200.rsp", "a.cpp"}).exitCode, 3);
+    EXPECT_EQ(runDriver({"@201.rsp", "a.cpp"}).exitCode, 2);
 }
 
 TEST(DriverTest, VersionIsTheOneOfTheProject) {
