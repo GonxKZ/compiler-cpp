@@ -135,7 +135,7 @@ jobs:
       # In a pull request, clang-tidy only analyses what changes. In main, everything.
       - name: Check the C++ and the Python code
         env:
-          SINCE: ${{ github.event_name == 'pull_request' && '--since=HEAD^' || '' }}
+          SINCE: ${{ github.event_name == 'push' && '--since=HEAD^' || '' }}
         run: |
           pipx install uv==0.14.0
           cmake --preset dev

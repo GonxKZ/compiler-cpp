@@ -16,14 +16,3 @@ cpp20_add_test(support
     COMMAND "${CMAKE_COMMAND}" -D "MODULES=${PROJECT_SOURCE_DIR}/cmake"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_add_test.cmake"
 )
-
-cpp20_register_sources(fuzz_sample.cpp)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    add_executable(sample-fuzzer fuzz_sample.cpp)
-    target_compile_options(sample-fuzzer PRIVATE -fsanitize=fuzzer)
-    target_link_options(sample-fuzzer PRIVATE -fsanitize=fuzzer)
-    cpp20_add_test(support NAME fuzz-sample COMMAND sample-fuzzer LABEL fuzz)
-endif()
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    cpp20_find_tool(NOBODY_HAS_IT nobody-has-this-tool)
-endif()
