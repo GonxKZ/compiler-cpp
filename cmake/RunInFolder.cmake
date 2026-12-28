@@ -28,8 +28,8 @@ endif()
 file(REMOVE_RECURSE "${FOLDER}")
 file(MAKE_DIRECTORY "${FOLDER}")
 execute_process(COMMAND ${command} WORKING_DIRECTORY "${FOLDER}" RESULT_VARIABLE result)
-file(REMOVE_RECURSE "${FOLDER}")
-
 if(NOT result STREQUAL EXIT_CODE)
-    message(FATAL_ERROR "Expected exit code ${EXIT_CODE}, got: ${result}")
+    # What it has written stays, to find out why.
+    message(FATAL_ERROR "Expected exit code ${EXIT_CODE}, got: ${result}, in ${FOLDER}")
 endif()
+file(REMOVE_RECURSE "${FOLDER}")
