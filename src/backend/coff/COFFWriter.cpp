@@ -40,8 +40,7 @@ bool COFFWriter::writeObject(const COFFObject& object, const std::string& filena
 
     } catch (const std::exception& e) {
         // Report error - TODO: Use diagnostic engine when available
-        std::cerr << "Error writing COFF object to file '" << filename << "': " << e.what()
-                  << std::endl;
+        std::cerr << "Error writing COFF object to file '" << filename << "': " << e.what() << '\n';
         return false;
     }
 }

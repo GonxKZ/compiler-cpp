@@ -109,7 +109,6 @@ public:
         Kind kind;
         size_t size;
         bool isIndirect;  // Retorno por referencia
-        ParameterInfo::Kind underlyingKind;
 
         ReturnInfo(Kind k = Kind::Void, size_t sz = 0, bool indirect = false)
             : kind(k), size(sz), isIndirect(indirect) {}

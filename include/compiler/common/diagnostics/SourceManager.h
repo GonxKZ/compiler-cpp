@@ -293,7 +293,6 @@ private:
     bool loadFileContent(const std::filesystem::path& path, std::string& content,
                          Encoding& encoding, std::filesystem::file_time_type& lastModified) const;
     std::string readFileToString(const std::filesystem::path& path) const;
-    std::string decodeContent(const std::string& rawContent, Encoding encoding) const;
     std::string computeContentHash(const std::string& content) const;
     bool isCacheValid(const std::filesystem::path& path, const IncludeCacheEntry& entry) const;
     void updateIncludeCache(const std::string& includeName,

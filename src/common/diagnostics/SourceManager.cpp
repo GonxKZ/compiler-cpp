@@ -519,14 +519,8 @@ bool SourceManager::loadFileContent(const std::filesystem::path& path, std::stri
             return false;
         }
 
-        // Detectar encoding
+        // El texto se queda como está en el archivo, sin convertirlo a UTF-8
         encoding = detectEncoding(content);
-
-        // Decodificar si es necesario
-        if (encoding != Encoding::UTF8 && encoding != Encoding::ASCII) {
-            content = decodeContent(content, encoding);
-            encoding = Encoding::UTF8;  // Después de decodificar es UTF-8
-        }
 
         // Obtener timestamp de modificación
         lastModified = std::filesystem::last_write_time(path);
@@ -552,31 +546,6 @@ std::string SourceManager::readFileToString(const std::filesystem::path& path) c
     }
 
     return content;
-}
-
-std::string SourceManager::decodeContent(const std::string& rawContent, Encoding encoding) const {
-    // Implementación simplificada - en un compilador real necesitaríamos
-    // una biblioteca de codificación completa como ICU
-    switch (encoding) {
-        case Encoding::UTF8:
-        case Encoding::ASCII:
-        case Encoding::UNKNOWN:
-            // Ya están en UTF-8 o formato compatible
-            return rawContent;
-        case Encoding::UTF16_LE:
-        case Encoding::UTF16_BE:
-            // TODO: Implementar conversión UTF-16 a UTF-8
-            return rawContent;
-        case Encoding::UTF32_LE:
-        case Encoding::UTF32_BE:
-            // TODO: Implementar conversión UTF-32 a UTF-8
-            return rawContent;
-        case Encoding::LATIN1:
-            // TODO: Implementar conversión Latin1 a UTF-8
-            return rawContent;
-        default:
-            return rawContent;
-    }
 }
 
 std::string SourceManager::computeContentHash(const std::string& content) const {

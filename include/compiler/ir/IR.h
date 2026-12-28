@@ -98,7 +98,7 @@ public:
     using ValueType = std::variant<int64_t, double, bool, std::string>;
 
     Immediate(ValueType value, const TypeInfo& type)
-        : IROperand(Kind::Immediate), value_(value), type_(type) {}
+        : IROperand(Kind::Immediate), value_(std::move(value)), type_(type) {}
 
     const ValueType& getValue() const { return value_; }
     const TypeInfo& getType() const { return type_; }
@@ -229,12 +229,12 @@ public:
     const TypeInfo& getResultType() const { return resultType_; }
 
     // Operandos
-    void addOperand(std::shared_ptr<IROperand> operand) { operands_.push_back(operand); }
+    void addOperand(std::shared_ptr<IROperand> operand) { operands_.push_back(std::move(operand)); }
 
     const std::vector<std::shared_ptr<IROperand>>& getOperands() const { return operands_; }
 
     // Resultado (registro destino)
-    void setResult(std::shared_ptr<Register> result) { result_ = result; }
+    void setResult(std::shared_ptr<Register> result) { result_ = std::move(result); }
 
     std::shared_ptr<Register> getResult() const { return result_; }
 
@@ -255,8 +255,8 @@ public:
     BinaryInstruction(IROpcode opcode, std::shared_ptr<IROperand> left,
                       std::shared_ptr<IROperand> right, const TypeInfo& resultType)
         : IRInstruction(opcode, resultType) {
-        addOperand(left);
-        addOperand(right);
+        addOperand(std::move(left));
+        addOperand(std::move(right));
     }
 
     std::string toString() const override;
@@ -270,7 +270,7 @@ public:
     UnaryInstruction(IROpcode opcode, std::shared_ptr<IROperand> operand,
                      const TypeInfo& resultType)
         : IRInstruction(opcode, resultType) {
-        addOperand(operand);
+        addOperand(std::move(operand));
     }
 
     std::string toString() const override;
@@ -283,7 +283,7 @@ class LoadInstruction : public IRInstruction {
 public:
     LoadInstruction(std::shared_ptr<IROperand> address, const TypeInfo& resultType)
         : IRInstruction(IROpcode::Load, resultType) {
-        addOperand(address);
+        addOperand(std::move(address));
     }
 
     std::string toString() const override;
@@ -296,8 +296,8 @@ class StoreInstruction : public IRInstruction {
 public:
     StoreInstruction(std::shared_ptr<IROperand> value, std::shared_ptr<IROperand> address)
         : IRInstruction(IROpcode::Store) {
-        addOperand(value);
-        addOperand(address);
+        addOperand(std::move(value));
+        addOperand(std::move(address));
     }
 
     std::string toString() const override;
@@ -311,13 +311,13 @@ public:
     BranchInstruction(std::shared_ptr<IROperand> condition, std::shared_ptr<Label> trueLabel,
                       std::shared_ptr<Label> falseLabel)
         : IRInstruction(IROpcode::BrCond) {
-        addOperand(condition);
-        addOperand(trueLabel);
-        addOperand(falseLabel);
+        addOperand(std::move(condition));
+        addOperand(std::move(trueLabel));
+        addOperand(std::move(falseLabel));
     }
 
     BranchInstruction(std::shared_ptr<Label> target) : IRInstruction(IROpcode::Br) {
-        addOperand(target);
+        addOperand(std::move(target));
     }
 
     std::string toString() const override;
@@ -330,7 +330,7 @@ class ReturnInstruction : public IRInstruction {
 public:
     ReturnInstruction(std::shared_ptr<IROperand> value = nullptr) : IRInstruction(IROpcode::Ret) {
         if (value) {
-            addOperand(value);
+            addOperand(std::move(value));
         }
     }
 
@@ -345,7 +345,7 @@ public:
     CallInstruction(std::shared_ptr<IROperand> function,
                     const std::vector<std::shared_ptr<IROperand>>& args, const TypeInfo& resultType)
         : IRInstruction(IROpcode::Call, resultType) {
-        addOperand(function);
+        addOperand(std::move(function));
         for (auto& arg : args) {
             addOperand(arg);
         }
@@ -419,7 +419,7 @@ class IRGlobalVariable {
 public:
     IRGlobalVariable(const std::string& name, const TypeInfo& type,
                      std::shared_ptr<IROperand> initializer = nullptr)
-        : name_(name), type_(type), initializer_(initializer) {}
+        : name_(name), type_(type), initializer_(std::move(initializer)) {}
 
     const std::string& getName() const { return name_; }
     const TypeInfo& getType() const { return type_; }

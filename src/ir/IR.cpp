@@ -303,7 +303,8 @@ std::unique_ptr<BinaryInstruction> IRBuilder::createBinary(IROpcode opcode,
                                                            std::shared_ptr<IROperand> left,
                                                            std::shared_ptr<IROperand> right,
                                                            const TypeInfo& resultType) {
-    auto inst = std::make_unique<BinaryInstruction>(opcode, left, right, resultType);
+    auto inst =
+        std::make_unique<BinaryInstruction>(opcode, std::move(left), std::move(right), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
@@ -311,41 +312,42 @@ std::unique_ptr<BinaryInstruction> IRBuilder::createBinary(IROpcode opcode,
 std::unique_ptr<UnaryInstruction> IRBuilder::createUnary(IROpcode opcode,
                                                          std::shared_ptr<IROperand> operand,
                                                          const TypeInfo& resultType) {
-    auto inst = std::make_unique<UnaryInstruction>(opcode, operand, resultType);
+    auto inst = std::make_unique<UnaryInstruction>(opcode, std::move(operand), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
 
 std::unique_ptr<LoadInstruction> IRBuilder::createLoad(std::shared_ptr<IROperand> address,
                                                        const TypeInfo& resultType) {
-    auto inst = std::make_unique<LoadInstruction>(address, resultType);
+    auto inst = std::make_unique<LoadInstruction>(std::move(address), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
 
 std::unique_ptr<StoreInstruction> IRBuilder::createStore(std::shared_ptr<IROperand> value,
                                                          std::shared_ptr<IROperand> address) {
-    return std::make_unique<StoreInstruction>(value, address);
+    return std::make_unique<StoreInstruction>(std::move(value), std::move(address));
 }
 
 std::unique_ptr<BranchInstruction> IRBuilder::createBranch(std::shared_ptr<Label> target) {
-    return std::make_unique<BranchInstruction>(target);
+    return std::make_unique<BranchInstruction>(std::move(target));
 }
 
 std::unique_ptr<BranchInstruction> IRBuilder::createConditionalBranch(
     std::shared_ptr<IROperand> condition, std::shared_ptr<Label> trueLabel,
     std::shared_ptr<Label> falseLabel) {
-    return std::make_unique<BranchInstruction>(condition, trueLabel, falseLabel);
+    return std::make_unique<BranchInstruction>(std::move(condition), std::move(trueLabel),
+                                               std::move(falseLabel));
 }
 
 std::unique_ptr<ReturnInstruction> IRBuilder::createReturn(std::shared_ptr<IROperand> value) {
-    return std::make_unique<ReturnInstruction>(value);
+    return std::make_unique<ReturnInstruction>(std::move(value));
 }
 
 std::unique_ptr<CallInstruction> IRBuilder::createCall(
     std::shared_ptr<IROperand> function, const std::vector<std::shared_ptr<IROperand>>& args,
     const TypeInfo& resultType) {
-    auto inst = std::make_unique<CallInstruction>(function, args, resultType);
+    auto inst = std::make_unique<CallInstruction>(std::move(function), args, resultType);
     if (resultType.type != IRType::Void) {
         inst->setResult(createRegister(resultType));
     }
@@ -364,7 +366,7 @@ std::unique_ptr<IRFunction> IRBuilder::createFunction(const std::string& name,
 
 std::unique_ptr<IRGlobalVariable> IRBuilder::createGlobalVariable(
     const std::string& name, const TypeInfo& type, std::shared_ptr<IROperand> initializer) {
-    return std::make_unique<IRGlobalVariable>(name, type, initializer);
+    return std::make_unique<IRGlobalVariable>(name, type, std::move(initializer));
 }
 
 std::unique_ptr<IRModule> IRBuilder::createModule(const std::string& name) {

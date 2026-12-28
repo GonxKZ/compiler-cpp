@@ -19,10 +19,10 @@ int main(int argc, char* argv[]) {
         return result;
 
     } catch (const std::exception& e) {
-        std::cerr << "Error fatal del compilador: " << e.what() << std::endl;
+        std::cerr << "Error fatal del compilador: " << e.what() << '\n';
 
     } catch (...) {
-        std::cerr << "Error fatal desconocido del compilador" << std::endl;
+        std::cerr << "Error fatal desconocido del compilador\n";
     }
     return static_cast<int>(cpp20::compiler::ExitCode::CannotFinish);
 }

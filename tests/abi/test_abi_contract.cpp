@@ -238,6 +238,8 @@ TEST(ABIContractTest, OnlyFourArgumentsGoInRegisters) {
 // Tests para validación de frame layout
 // ========================================================================
 
+namespace {
+
 // Un marco correcto. Cada prueba de rechazo cambia uno solo de sus campos.
 ABIContract::FrameLayout validFrame() {
     ABIContract::FrameLayout layout;
@@ -248,6 +250,8 @@ ABIContract::FrameLayout validFrame() {
     layout.savedRbpOffset = 0;
     return layout;
 }
+
+}  // namespace
 
 TEST(ABIContractTest, ValidateValidFrameLayout) {
     EXPECT_TRUE(ABIContract::validateFrameLayout(validFrame()));

@@ -350,26 +350,25 @@ bool CommandLineParser::validateOptions(const CompilerOptions& options) const {
     if (options.assembleOnly) phaseCount++;
 
     if (phaseCount > 1) {
-        std::cerr << "Error: solo se puede especificar una fase de compilación (-E, -S, -c)"
-                  << std::endl;
+        std::cerr << "Error: solo se puede especificar una fase de compilación (-E, -S, -c)\n";
         return false;
     }
 
     if (options.assembleOnly) {
-        std::cerr << "Error: este compilador no escribe ensamblador (-S)" << std::endl;
+        std::cerr << "Error: este compilador no escribe ensamblador (-S)\n";
         return false;
     }
 
     // Validar standard
     if (options.standard != "c++20" && options.standard != "c++17" && options.standard != "c++14" &&
         options.standard != "c++11") {
-        std::cerr << "Error: standard no soportado '" << options.standard << "'" << std::endl;
+        std::cerr << "Error: standard no soportado '" << options.standard << "'\n";
         return false;
     }
 
     // Validar archivos de entrada
     if (options.inputFiles.empty() && !options.showHelp && !options.showVersion) {
-        std::cerr << "Error: no se especificaron archivos de entrada" << std::endl;
+        std::cerr << "Error: no se especificaron archivos de entrada\n";
         return false;
     }
 

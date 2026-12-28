@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <fstream>
 
+namespace {
+
 // Both tests write the same name. They pass only if each one starts in its own
 // empty folder, also when CTest runs them at the same time.
 void expectOwnFolder() {
@@ -10,6 +12,8 @@ void expectOwnFolder() {
     std::ofstream("same-name.txt") << "text";
     EXPECT_FALSE(std::filesystem::is_empty("."));
 }
+
+}  // namespace
 
 TEST(OwnFolderTest, IsEmptyForTheFirstTest) { expectOwnFolder(); }
 

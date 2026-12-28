@@ -245,7 +245,7 @@ struct COFFSymbol {
  * @brief Representa un objeto COFF completo
  */
 struct COFFObject {
-    IMAGE_FILE_HEADER header;
+    IMAGE_FILE_HEADER header{};
     std::vector<COFFSection> sections;
     std::vector<COFFSymbol> symbols;
     std::vector<std::string> stringTable;

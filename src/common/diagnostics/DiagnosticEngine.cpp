@@ -199,7 +199,7 @@ bool StreamConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
         }
     }
 
-    stream_ << formatted << std::endl;
+    stream_ << formatted << '\n';
     return true;
 }
 
