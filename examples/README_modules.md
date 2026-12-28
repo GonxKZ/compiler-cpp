@@ -1,3 +1,5 @@
+> **Aviso:** este documento es de 2025 y no describe el estado actual. El compilador no admite módulos y el código y los ejemplos que se explican aquí ya no están en `main`; [alcance.md](../docs/alcance.md) dice qué admite y [cómo se recupera lo retirado](../docs/alcance.md#código-retirado).
+
 # Sistema de Módulos C++20 - Guía de Uso
 
 ## 🎯 **Visión General**
