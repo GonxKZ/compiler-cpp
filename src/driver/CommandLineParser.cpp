@@ -11,6 +11,7 @@
 #include <sstream>
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 
 namespace cpp20::compiler {
 
@@ -60,14 +61,14 @@ bool CommandLineParser::parseResponseFile(const std::filesystem::path& responseF
         return false;
     }
 
-    std::ifstream file(responseFile);
-    if (!file) {
-        std::cerr << "Error: no se puede abrir el archivo de respuesta " << responseFile << '\n';
+    const auto args = readResponseFile(responseFile);
+    if (!args) {
+        std::cerr << "Error: no se puede leer el archivo de respuesta " << responseFile << '\n';
         return false;
     }
 
     openResponseFiles_.push_back(responseFile);
-    const bool parsed = parseArguments(readResponseFile(file), options);
+    const bool parsed = parseArguments(*args, options);
     openResponseFiles_.pop_back();
     return parsed;
 }
@@ -356,7 +357,13 @@ bool CommandLineParser::isResponseFile(const std::string& filename) const {
     return !filename.empty() && filename[0] == '@';
 }
 
-std::vector<std::string> CommandLineParser::readResponseFile(std::istream& file) const {
+std::optional<std::vector<std::string>> CommandLineParser::readResponseFile(
+    const std::filesystem::path& responseFile) const {
+    std::ifstream file(responseFile);
+    if (!file) {
+        return std::nullopt;
+    }
+
     std::vector<std::string> args;
     std::string line;
     while (std::getline(file, line)) {
@@ -384,6 +391,10 @@ std::vector<std::string> CommandLineParser::readResponseFile(std::istream& file)
         }
     }
 
+    // En Linux una carpeta se abre sin error, y lo que falla es leerla
+    if (file.bad()) {
+        return std::nullopt;
+    }
     return args;
 }
 

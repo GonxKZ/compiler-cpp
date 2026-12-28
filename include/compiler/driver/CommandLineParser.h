@@ -1,7 +1,7 @@
 #pragma once
 
 #include <compiler/driver/CompilerDriver.h>
-#include <iosfwd>
+#include <optional>
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -87,8 +87,10 @@ private:
 
     /**
      * @brief Separa en argumentos el contenido de un archivo de respuesta
+     * @return Los argumentos, o nada si el archivo no se puede leer
      */
-    std::vector<std::string> readResponseFile(std::istream& file) const;
+    std::optional<std::vector<std::string>> readResponseFile(
+        const std::filesystem::path& responseFile) const;
 
     /**
      * @brief Parsea opciones de warning

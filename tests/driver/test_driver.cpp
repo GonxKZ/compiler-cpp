@@ -122,9 +122,13 @@ TEST_F(MissingPhaseTest, DoesNotTakeTheValueOfAnOptionForAnInput) {
 }
 
 TEST(DriverTest, ExplainsAnUnreadableInput) {
-    const Outcome result = runDriver({"-c", "no-existe.cpp"});
-    EXPECT_EQ(result.exitCode, 1);
-    EXPECT_THAT(result.err, HasSubstr("no-existe.cpp"));
+    std::filesystem::create_directory("carpeta");
+
+    for (const std::string input : {"no-existe.cpp", "carpeta"}) {
+        const Outcome result = runDriver({"-c", input});
+        EXPECT_EQ(result.exitCode, 1) << input;
+        EXPECT_THAT(result.err, HasSubstr(input));
+    }
 }
 
 // Each mistake used to print a second error that had nothing to do with it.
@@ -132,6 +136,7 @@ TEST(DriverTest, ExplainsEachUsageErrorOnce) {
     write("vacio.rsp", "");
     write("opcion.rsp", "--inventada");
     write("bucle.rsp", "a.cpp @bucle.rsp");
+    std::filesystem::create_directory("carpeta");
 
     const std::vector<std::pair<std::vector<std::string>, std::string>> cases{
         {{}, "archivos de entrada"},
@@ -139,6 +144,7 @@ TEST(DriverTest, ExplainsEachUsageErrorOnce) {
         {{"--inventada", "a.cpp"}, "'--inventada'"},
         {{"@opcion.rsp", "a.cpp"}, "'--inventada'"},
         {{"@no-existe.rsp", "a.cpp"}, "no-existe.rsp"},
+        {{"@carpeta", "a.cpp"}, "carpeta"},
         {{"@bucle.rsp"}, "bucle.rsp"},
         {{"a.cpp", "-o"}, "'-o'"},
         {{"-c", "-E", "a.cpp"}, "una fase"},
