@@ -13,6 +13,7 @@ dev = [
     "clang-format==21.1.8",
     "clang-tidy==21.1.6",
     "gcovr==8.9",
+    "pylint",
     "pyright==1.1.414",
     "ruff==0.17.8",
     "zizmor==1.33.1",

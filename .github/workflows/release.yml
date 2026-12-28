@@ -41,7 +41,7 @@ jobs:
       - name: The tag is the version of CMake
         id: version
         env:
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || 'v9.9.9' }}
         run: |
           cmake --preset release -D CPP20_COMPILER_BUILD_TESTS=OFF
           version=$(sed --quiet 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/release/CMakeCache.txt)
