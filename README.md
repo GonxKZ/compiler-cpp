@@ -25,7 +25,7 @@ La primera versión que llegará a un `.exe` es la 0.2.0, con funciones, enteros
 
 ## Cómo se construye
 
-Hacen falta CMake 3.25, Ninja y un compilador de C++20. Está probado en Linux con GCC 15.2 y Clang 21.1. En Windows no se ha probado todavía.
+Hacen falta CMake 3.25, Ninja y un compilador de C++20. Está probado en Linux con GCC 15.2 y Clang 21.1, y en Windows con MSVC 19.52, desde una consola de desarrollador de Visual Studio para x64.
 
 ```sh
 git clone https://github.com/GonxKZ/compiler-cpp.git
@@ -36,7 +36,7 @@ build/dev/bin/cpp20-compiler --help
 
 La tercera orden configura el proyecto, lo compila y pasa las pruebas. Las pruebas necesitan GoogleTest y GoogleMock: usa los del sistema, si están instalados los dos (en Ubuntu, `libgtest-dev` y `libgmock-dev`), o descarga la versión 1.14.0 y comprueba su huella. Para compilar con Clang, borra `build/dev` y pon `CXX=clang++` delante de la orden.
 
-`--preset asan` hace lo mismo con AddressSanitizer y UndefinedBehaviorSanitizer, que paran el programa si usa mal la memoria o hace algo que C++ no define. `--preset release` construye la versión que se instala:
+`--preset asan`, solo en Linux, hace lo mismo con AddressSanitizer y UndefinedBehaviorSanitizer, que paran el programa si usa mal la memoria o hace algo que C++ no define. `--preset release` construye la versión que se instala:
 
 ```sh
 cmake --workflow --preset release
