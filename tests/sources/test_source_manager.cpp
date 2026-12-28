@@ -34,3 +34,14 @@ TEST(SourceManagerTest, ReadsTheTextOfAFile) {
     ASSERT_NE(id, 0u);
     EXPECT_EQ(sources.getLine(SourceLocation(2, 1, 0, id)), "    return 42;");
 }
+
+// Nothing converts the text, so the file cannot say that it is UTF-8.
+TEST(SourceManagerTest, KeepsTheEncodingThatItDetects) {
+    std::ofstream("utf16.cpp", std::ios::binary) << "\xFF\xFEx";
+
+    SourceManager sources;
+    const SourceFile* file = sources.getFile(sources.loadFile("utf16.cpp"));
+    ASSERT_NE(file, nullptr);
+    EXPECT_EQ(file->encoding, Encoding::UTF16_LE);
+    EXPECT_EQ(file->rawContent, "\xFF\xFEx");
+}
