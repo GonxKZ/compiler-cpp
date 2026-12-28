@@ -1,3 +1,5 @@
+> **Aviso:** este documento es de 2025 y no describe el estado actual. Cómo se construye el proyecto está en el [README](../../README.md); lo que admite, en [alcance.md](../alcance.md).
+
 # Estrategia de Compilación y Solución de Errores
 
 ## Resumen Ejecutivo
