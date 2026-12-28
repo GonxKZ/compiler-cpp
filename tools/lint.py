@@ -18,6 +18,7 @@ import shlex
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 from typing import TypedDict
 
@@ -42,7 +43,10 @@ def run(program: str, *arguments: str) -> bool:
 
 
 def output(command: list[str], folder: str | Path) -> str:
-    return subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, text=True, check=True).stdout
+    result = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, text=True, check=False)
+    if result.returncode != 0:
+        sys.exit(f"This command has failed: {shlex.join(command)}")
+    return result.stdout
 
 
 def changed_files(since: str) -> list[str]:
@@ -60,10 +64,12 @@ def affects_every_file(name: str) -> bool:
 def reads(compilation: Compilation, files: set[Path]) -> bool:
     """Tell whether a compilation reads any of the files, on its own or by including it."""
     command = shlex.split(compilation["command"])
+    # Instead of compiling to a file, it writes the names of the files that it reads.
+    command[command.index("-c")] = "-MM"
     position = command.index("-o")
     del command[position : position + 2]
     folder = compilation["directory"]
-    names = output([*command, "-MM"], folder).replace("\\\n", " ").split()
+    names = output(command, folder).replace("\\\n", " ").split()
     return any(Path(folder, name).resolve() in files for name in names)
 
 
@@ -73,14 +79,6 @@ def clang_tidy(since: str | None) -> bool:
     entries: list[Compilation] = json.loads(text)
     ours = [entry for entry in entries if "_deps" not in Path(entry["file"]).parts]
 
-    chosen = ours
-    # Not on Windows, because cl.exe has no option like -MM.
-    if since and os.name != "nt":
-        changed = changed_files(since)
-        if not any(map(affects_every_file, changed)):
-            files = {ROOT / name for name in changed}
-            chosen = [entry for entry in ours if reads(entry, files)]
-
     def check(entry: Compilation) -> bool:
         command = [PROGRAMS / "clang-tidy", "--quiet", "-p", BUILD, entry["file"]]
         result = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -88,9 +86,17 @@ def clang_tidy(since: str | None) -> bool:
             print(result.stdout, result.stderr, flush=True)
         return result.returncode == 0
 
-    print(f"== clang-tidy: {len(chosen)} of {len(ours)} files", flush=True)
     jobs = int(os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL") or os.cpu_count() or 1)
     with ThreadPoolExecutor(jobs) as pool:
+        chosen = ours
+        # Not on Windows, because cl.exe has no option like -MM.
+        if since and os.name != "nt":
+            changed = changed_files(since)
+            if not any(map(affects_every_file, changed)):
+                files = {ROOT / name for name in changed}
+                affected = pool.map(reads, ours, repeat(files))
+                chosen = [entry for entry, yes in zip(ours, affected, strict=True) if yes]
+        print(f"== clang-tidy: {len(chosen)} of {len(ours)} files", flush=True)
         return all(list(pool.map(check, chosen)))
 
 

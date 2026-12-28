@@ -13,7 +13,7 @@ Nothing has been published yet. This is what has changed since the code of 2025.
 
 ### Changed
 
-- The README and [docs/alcance.md](docs/alcance.md) say what works today and what each version will accept.
+- The README says what works today, and `docs/alcance.md` what each version will accept.
 - The calling convention follows the rules of Windows x64 for structures, vectors, arguments on the stack and the size of the frame.
 - A command reads at most 200 response files (`@file`), counting the ones that others name.
 - The tests use GoogleTest 1.18.0 if it is not installed in the system.
