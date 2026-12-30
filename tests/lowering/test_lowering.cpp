@@ -7,6 +7,7 @@
 #include <compiler/types/TypeContext.h>
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -36,7 +37,7 @@ protected:
         return unit_.create<ast::Return>(place_, value);
     }
 
-    ast::Compound* block(std::vector<ast::Statement*> body) {
+    ast::Compound* block(const std::vector<ast::Statement*>& body) {
         return unit_.create<ast::Compound>(place_, unit_.keep(body));
     }
 
@@ -142,9 +143,9 @@ TEST_F(LoweringTest, SaysWhatItCannotTranslateYet) {
     ast::Literal* string = literal(0, TypeKind::Int);
     string->type = text;
     auto* unknownExpression = literal(0, TypeKind::Int);
-    unknownExpression->kind = static_cast<ast::ExpressionKind>(200);
+    unknownExpression->kind = std::bit_cast<ast::ExpressionKind>(std::uint8_t{200});
     auto* unknownStatement = returns(literal(0, TypeKind::Int));
-    unknownStatement->kind = static_cast<ast::StatementKind>(200);
+    unknownStatement->kind = std::bit_cast<ast::StatementKind>(std::uint8_t{200});
 
     const std::vector<std::pair<const types::Type*, ast::Compound*>> functions{
         {types_.function(text, {}, false), block({returns(string)})},
@@ -181,7 +182,7 @@ TEST_F(LoweringTest, SaysWhatItCannotTranslateYet) {
     unit_.declarations.clear();
     errors_.str("");
     addFunction("f", returnsInt, block({}));
-    unit_.declarations[0]->kind = static_cast<ast::DeclarationKind>(200);
+    unit_.declarations[0]->kind = std::bit_cast<ast::DeclarationKind>(std::uint8_t{200});
     EXPECT_EQ(lowered(), "");
     EXPECT_NE(errors_.str().find("para esta declaración [E8001]"), std::string::npos);
 }

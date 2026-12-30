@@ -38,8 +38,8 @@
   {
     "name": "the characters have no sign",
     "file": "src/frontend/lexer/Literal.cpp",
-    "search": "static_cast<signed char>(*character)",
-    "replace": "static_cast<unsigned char>(*character)"
+    "search": "byte < 0x80 ? byte : byte - 0x100",
+    "replace": "byte"
   },
   {
     "name": "an octal escape has no end",

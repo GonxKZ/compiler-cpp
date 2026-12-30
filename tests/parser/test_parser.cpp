@@ -15,7 +15,6 @@
 #include <vector>
 
 using namespace cpp20::compiler;
-using frontend::Token;
 using frontend::TokenKind;
 using testing::HasSubstr;
 
@@ -45,6 +44,14 @@ std::string repeat(const std::string& text, int times) {
         all += text;
     }
     return all;
+}
+
+std::string nestedBlocks(int levels) {
+    return "int f() {" + repeat("{", levels) + "return 1;" + repeat("}", levels) + "}";
+}
+
+std::string nestedParentheses(int levels) {
+    return "int f() { return " + repeat("(", levels) + "1" + repeat(")", levels) + "; }";
 }
 
 }  // namespace
@@ -278,14 +285,8 @@ TEST(ParserTest, NamesWhatItDoesNotSupport) {
 }
 
 TEST(ParserTest, AcceptsAsMuchNestingAsTheLimitAllows) {
-    for (const bool isBlock : {true, false}) {
-        const auto program = [isBlock](int levels) {
-            const std::string open = repeat(isBlock ? "{" : "(", levels);
-            const std::string close = repeat(isBlock ? "}" : ")", levels);
-            return isBlock ? "int f() {" + open + "return 1;" + close + "}"
-                           : "int f() { return " + open + "1" + close + "; }";
-        };
-        EXPECT_EQ(parse(program(frontend::MAX_NESTING)).errors, "") << isBlock;
+    for (const auto program : {nestedBlocks, nestedParentheses}) {
+        EXPECT_EQ(parse(program(frontend::MAX_NESTING)).errors, "");
 
         const std::string errors = parse(program(frontend::MAX_NESTING + 1)).errors;
         EXPECT_THAT(errors, HasSubstr("error: demasiados niveles, uno dentro de otro: el límite es "

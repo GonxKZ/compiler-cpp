@@ -178,7 +178,8 @@ std::optional<LiteralValue> LiteralReader::readCharacter() {
         return std::nullopt;
     }
     // `char` has a sign in Windows, even if it does not have one where the compiler runs.
-    const auto value = static_cast<std::int64_t>(static_cast<signed char>(*character));
+    const auto byte = static_cast<unsigned char>(*character);
+    const std::int64_t value = byte < 0x80 ? byte : byte - 0x100;
     return LiteralValue{types_.builtin(TypeKind::Char), static_cast<std::uint64_t>(value), ""};
 }
 

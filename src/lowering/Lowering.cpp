@@ -29,14 +29,22 @@ ir::IRType irTypeOf(const types::Type* type) {
     }
 }
 
-// The number that a constant is for the program, where it can have no sign.
+// The number that a constant is for the program. In the IR, the ones of a type without a sign
+// can look negative.
 std::int64_t numberIn(const ir::IRValue& constant, const types::Type* type) {
-    const int unusedBits = 64 - 8 * static_cast<int>(*types::TargetInfo::sizeOf(type));
-    if (types::TargetInfo::isSigned(type) || unusedBits == 0) {
+    if (types::TargetInfo::isSigned(type)) {
         return constant.constant;
     }
-    return static_cast<std::int64_t>(static_cast<std::uint64_t>(constant.constant) << unusedBits >>
-                                     unusedBits);
+    switch (constant.type) {
+        case ir::IRType::Int8:
+            return static_cast<std::uint8_t>(constant.constant);
+        case ir::IRType::Int16:
+            return static_cast<std::uint16_t>(constant.constant);
+        case ir::IRType::Int32:
+            return static_cast<std::uint32_t>(constant.constant);
+        default:
+            return constant.constant;
+    }
 }
 
 class Lowerer {

@@ -4,6 +4,7 @@
 #include <compiler/types/TypeContext.h>
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstdint>
 #include <sstream>
 #include <vector>
@@ -28,7 +29,7 @@ protected:
         return unit_.create<Literal>(range(begin, end), unit_.keep(std::vector{token}));
     }
 
-    void addFunction(std::vector<Statement*> body) {
+    void addFunction(const std::vector<Statement*>& body) {
         const auto* type = types_.function(types_.builtin(TypeKind::Int), {}, false);
         auto* compound = unit_.create<Compound>(range(8, 40), unit_.keep(body));
         unit_.declarations.push_back(
@@ -101,7 +102,7 @@ TEST_F(DumpTest, WritesTheValueOfALiteralOnceItHasOne) {
 // Whoever adds a node and forgets the dump finds out here, and not in a tree with holes.
 TEST_F(DumpTest, RefusesANodeThatItDoesNotKnow) {
     auto* unknown = unit_.create<Return>(range(10, 22), nullptr);
-    unknown->kind = static_cast<StatementKind>(200);
+    unknown->kind = std::bit_cast<StatementKind>(std::uint8_t{200});
     addFunction({unknown});
     EXPECT_THROW(dumped(), cpp20::compiler::utils::InternalError);
 }

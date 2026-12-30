@@ -22,6 +22,7 @@ struct Lexed {
 
     std::vector<std::string> spellings() const {
         std::vector<std::string> all;
+        all.reserve(tokens.size());
         for (const Token& token : tokens) {
             all.push_back(spelling(token, sources));
         }
@@ -30,6 +31,7 @@ struct Lexed {
 
     std::vector<TokenKind> kinds() const {
         std::vector<TokenKind> all;
+        all.reserve(tokens.size());
         for (const Token& token : tokens) {
             all.push_back(token.kind);
         }

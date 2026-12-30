@@ -5,6 +5,7 @@
 #include <compiler/ir/Verifier.h>
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstdint>
 #include <limits>
 #include <sstream>
@@ -131,7 +132,7 @@ TEST(IRBuilderTest, ConvertsAndReturnsNothing) {
 }
 
 TEST(IRTest, RefusesATypeOrAnOperationThatDoesNotExist) {
-    EXPECT_THROW(nameOf(static_cast<IRType>(200)), InternalError);
-    EXPECT_THROW(nameOf(static_cast<IROpcode>(200)), InternalError);
-    EXPECT_THROW(shapeOf(static_cast<IROpcode>(200)), InternalError);
+    EXPECT_THROW(nameOf(std::bit_cast<IRType>(std::uint8_t{200})), InternalError);
+    EXPECT_THROW(nameOf(std::bit_cast<IROpcode>(std::uint8_t{200})), InternalError);
+    EXPECT_THROW(shapeOf(std::bit_cast<IROpcode>(std::uint8_t{200})), InternalError);
 }

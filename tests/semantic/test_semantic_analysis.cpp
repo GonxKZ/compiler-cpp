@@ -9,6 +9,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <bit>
+#include <cstdint>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -114,7 +116,7 @@ TEST(SemanticAnalysisTest, ReportsWhatIsWrongInALiteral) {
 TEST(SemanticAnalysisTest, RefusesANodeThatItDoesNotKnow) {
     Analyzed analyzed("int f() { return 1; }");
     auto* function = static_cast<ast::Function*>(analyzed.unit->declarations[0]);
-    function->body->body[0]->kind = static_cast<ast::StatementKind>(200);
+    function->body->body[0]->kind = std::bit_cast<ast::StatementKind>(std::uint8_t{200});
     EXPECT_THROW(
         semantic::analyze(*analyzed.unit, analyzed.sources, analyzed.types, analyzed.engine),
         utils::InternalError);

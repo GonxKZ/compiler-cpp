@@ -8,7 +8,7 @@
   {
     "name": "a large unsigned int converts to a negative long long",
     "file": "src/lowering/Lowering.cpp",
-    "search": "if (types::TargetInfo::isSigned(type) || unusedBits == 0) {",
+    "search": "if (types::TargetInfo::isSigned(type)) {",
     "replace": "if (true) {"
   },
   {
