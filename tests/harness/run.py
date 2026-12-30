@@ -51,7 +51,7 @@ def compile_file(case: Case, source: Path, toolchain: Toolchain, folder: Path) -
         said = _said(result)
         # The warnings that come before the first error can be many, and they would hide it.
         first = re.search(r"^.* error\b", said, re.MULTILINE)
-        said = said[first.start() :] if first else said
+        said = said[first.start() :] if first and not result.problem else said
         raise MismatchError("it does not compile", said + _left_behind(output))
     if not output.exists():
         raise MismatchError(f"there is no {output.name}, although the compiler ends with 0")

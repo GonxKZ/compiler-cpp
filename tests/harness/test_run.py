@@ -82,11 +82,12 @@ class ProgramTest(HarnessTest):
         self.fails("programs", "sample: there is no sample.obj")
 
     def test_a_compiler_that_does_not_end(self) -> None:
-        self.program("#compiler while True: pass")
+        said = 'print("sample.cpp:8:1: error: no", flush=True)'
+        self.program(f"#compiler {said}\n#compiler while True: pass")
         [case] = self.load("programs")
         with self.assertRaisesRegex(MismatchError, "it does not compile") as raised:
-            run.build(case, replace(self.toolchain(), timeout=1), self.root)
-        self.assertIn("it has not ended in 1 seconds", raised.exception.details)
+            run.build(case, replace(self.toolchain(), timeout=0.5), self.root)
+        self.assertIn("it has not ended in 0.5 seconds", raised.exception.details)
 
     def test_one_that_does_not_link(self) -> None:
         self.program('#linker output.unlink(); sys.exit("undefined symbol: f")')
@@ -112,8 +113,8 @@ class ProgramTest(HarnessTest):
         self.program('print("hello")\nwhile True: pass')
         [case] = self.load("programs")
         program = run.build(case, self.toolchain(), self.root)
-        with self.assertRaisesRegex(MismatchError, "it has not ended in 1 seconds"):
-            run.execute(case, program, replace(self.toolchain(), timeout=1))
+        with self.assertRaisesRegex(MismatchError, "it has not ended in 0.5 seconds"):
+            run.execute(case, program, replace(self.toolchain(), timeout=0.5))
 
     def test_one_that_does_not_stop_writing(self) -> None:
         self.program('while True: print("hello" * 1000)')
