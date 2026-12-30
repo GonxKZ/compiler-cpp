@@ -8,4 +8,9 @@ if(CPP20_COMPILER_SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all
         -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
+    # Counts what runs, in every library, so that the fuzz targets can tell which inputs take
+    # them to somewhere new.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        add_compile_options(-fsanitize=fuzzer-no-link)
+    endif()
 endif()

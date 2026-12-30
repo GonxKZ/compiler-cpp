@@ -4,3 +4,10 @@ cpp20_add_test(lexer
 )
 target_compile_definitions(cpp20-compiler-lexer-tests PRIVATE
     SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+
+cpp20_add_fuzz_target(lexer
+    NAME fuzz-lexer
+    SOURCES fuzz_lexer.cpp
+    DEPENDS lexer
+    SEEDS "${PROJECT_SOURCE_DIR}/tests/battery"
+)
