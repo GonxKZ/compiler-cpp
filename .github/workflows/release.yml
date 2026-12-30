@@ -140,6 +140,7 @@ jobs:
     env:
       CXX: cl
       PACKAGE: cpp20-compiler-${{ needs.version.outputs.version }}-windows-x64
+      POWERSHELL_TELEMETRY_OPTOUT: 1
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -232,6 +233,7 @@ jobs:
       - name: Publish
         env:
           GH_REPO: ${{ github.repository }}
+          GH_TELEMETRY: 0
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
