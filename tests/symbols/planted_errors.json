@@ -1,0 +1,8 @@
+[
+  {
+    "name": "the last declaration takes the name",
+    "file": "src/symbols/Scope.cpp",
+    "search": "symbols_.try_emplace(symbol.name, symbol)",
+    "replace": "symbols_.insert_or_assign(symbol.name, symbol)"
+  }
+]

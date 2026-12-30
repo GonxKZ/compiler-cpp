@@ -1,5 +1,5 @@
 cpp20_add_module(symbols
-    SOURCES Symbol.cpp
-    HEADERS Symbol.h
-    DEPENDS types
+    SOURCES Scope.cpp
+    HEADERS Scope.h
+    DEPENDS diagnostics types
 )
