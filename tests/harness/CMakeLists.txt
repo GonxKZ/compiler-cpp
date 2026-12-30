@@ -71,8 +71,9 @@ if(WIN32)
 endif()
 add_programs_test(programs NAME compiler LABEL programs TOOLS ${linker} COMMAND run.py programs)
 add_programs_test(errors NAME compiler LABEL errors COMMAND run.py errors)
+add_programs_test(unsupported NAME compiler LABEL errors COMMAND run.py unsupported)
 # While none of them is right, run.py says that it has checked nothing.
-set_tests_properties(programs.compiler errors.compiler PROPERTIES
+set_tests_properties(programs.compiler errors.compiler unsupported.compiler PROPERTIES
     SKIP_REGULAR_EXPRESSION "^Skipped: ")
 
 # What the programs have to do, which does not depend on this compiler.
@@ -80,7 +81,7 @@ foreach(compiler IN ITEMS clang ubsan)
     add_programs_test(reference NAME programs.${compiler} LABEL reference TOOLS CLANG LLD_LINK
         COMMAND run.py programs --with ${compiler})
 endforeach()
-foreach(folder IN ITEMS errors)
+foreach(folder IN ITEMS errors unsupported)
     add_programs_test(reference NAME ${folder}.clang LABEL reference TOOLS CLANG
         COMMAND run.py ${folder} --with clang)
 endforeach()
