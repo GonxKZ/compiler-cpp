@@ -6,8 +6,6 @@
 # removes the old files. Its lines can stay until the next change to this folder: one
 # that matches nothing is not an error, and a file that is compiled can match one.
 
-include/compiler/frontend/lexer/**                      P06  Drops the spaces between tokens, which the preprocessor needs
-src/frontend/lexer/**                                   P06  Drops the spaces between tokens, which the preprocessor needs
 include/compiler/frontend/Parser.h                      P06  Does not compile, and throws away the tree it builds
 src/frontend/Parser.cpp                                 P06  Does not compile, and throws away the tree it builds
 include/compiler/ast/ASTNode.h                          P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
