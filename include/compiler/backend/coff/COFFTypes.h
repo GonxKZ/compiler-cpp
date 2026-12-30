@@ -1,9 +1,7 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace cpp20::compiler::backend::coff {
@@ -207,7 +205,7 @@ struct IMAGE_IMPORT_DESCRIPTOR {
 #pragma pack(pop)
 
 // ========================================================================
-// Clases helper para trabajar con COFF
+// Contenido de un objeto
 // ========================================================================
 
 /**
@@ -215,15 +213,9 @@ struct IMAGE_IMPORT_DESCRIPTOR {
  */
 struct COFFSection {
     std::string name;
+    uint32_t characteristics = 0;
     std::vector<uint8_t> data;
-    uint32_t characteristics;
     std::vector<IMAGE_RELOCATION> relocations;
-    uint32_t virtualAddress = 0;
-
-    COFFSection(std::string n, uint32_t chars = 0) : name(std::move(n)), characteristics(chars) {}
-
-    size_t size() const { return data.size(); }
-    bool isEmpty() const { return data.empty(); }
 };
 
 /**
@@ -232,46 +224,17 @@ struct COFFSection {
 struct COFFSymbol {
     std::string name;
     uint32_t value = 0;
-    int16_t sectionNumber = 0;
+    int16_t sectionNumber = 0;  // desde 1; 0 si está definido en otro objeto
     uint16_t type = 0;
-    uint8_t storageClass = 0;
-    uint8_t auxSymbols = 0;
-
-    COFFSymbol(std::string n, uint8_t storage = IMAGE_SYM_CLASS_EXTERNAL)
-        : name(std::move(n)), storageClass(storage) {}
+    uint8_t storageClass = IMAGE_SYM_CLASS_EXTERNAL;
 };
 
 /**
  * @brief Representa un objeto COFF completo
  */
 struct COFFObject {
-    IMAGE_FILE_HEADER header{};
     std::vector<COFFSection> sections;
     std::vector<COFFSymbol> symbols;
-    std::vector<std::string> stringTable;
-
-    COFFObject() {
-        // Initialize header
-        header.Machine = IMAGE_FILE_MACHINE_AMD64;
-        header.NumberOfSections = 0;
-        header.TimeDateStamp = 0;  // Will be set when writing
-        header.PointerToSymbolTable = 0;
-        header.NumberOfSymbols = 0;
-        header.SizeOfOptionalHeader = 0;
-        header.Characteristics = IMAGE_FILE_RELOCS_STRIPPED | IMAGE_FILE_EXECUTABLE_IMAGE |
-                                 IMAGE_FILE_LINE_NUMS_STRIPPED | IMAGE_FILE_LOCAL_SYMS_STRIPPED |
-                                 IMAGE_FILE_LARGE_ADDRESS_AWARE;
-    }
-
-    void addSection(COFFSection section) {
-        sections.push_back(std::move(section));
-        header.NumberOfSections = static_cast<uint16_t>(sections.size());
-    }
-
-    void addSymbol(COFFSymbol symbol) {
-        symbols.push_back(std::move(symbol));
-        header.NumberOfSymbols = static_cast<uint32_t>(symbols.size());
-    }
 };
 
 }  // namespace cpp20::compiler::backend::coff

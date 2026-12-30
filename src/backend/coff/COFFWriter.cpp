@@ -1,213 +1,112 @@
-/**
- * @file COFFWriter.cpp
- * @brief Escritor de archivos COFF para x86_64
- */
-
-#include <compiler/backend/coff/COFFTypes.h>
 #include <compiler/backend/coff/COFFWriter.h>
-#include <compiler/common/utils/FileUtils.h>
+#include <compiler/common/utils/InternalError.h>
 
-#include <algorithm>
+#include <bit>
+#include <cstddef>
 #include <cstring>
-#include <ctime>
-#include <exception>
-#include <iostream>
-#include <stdexcept>
-#include <utility>
+#include <format>
+#include <limits>
+#include <span>
+#include <string>
 
 namespace cpp20::compiler::backend::coff {
 
-// ========================================================================
-// COFFWriter implementation
-// ========================================================================
+namespace {
 
-COFFWriter::COFFWriter() = default;
+static_assert(std::endian::native == std::endian::little,
+              "the structures are copied as they are in memory");
 
-bool COFFWriter::writeObject(const COFFObject& object, const std::string& filename) {
-    try {
-        std::vector<uint8_t> buffer;
-        writeHeader(object, buffer);
-        writeSections(object, buffer);
-        writeSymbols(object, buffer);
-        writeStringTable(object, buffer);
-
-        // Update header with final positions
-        updateHeaderOffsets(buffer, object);
-
-        // Write to file
-        const std::string problem = utils::writeFile(filename, buffer);
-        if (!problem.empty()) {
-            throw std::runtime_error(problem);
-        }
-        return true;
-
-    } catch (const std::exception& e) {
-        // Report error - TODO: Use diagnostic engine when available
-        std::cerr << "Error writing COFF object to file '" << filename << "': " << e.what() << '\n';
-        return false;
-    }
+template <typename Structure>
+void append(std::vector<std::uint8_t>& bytes, const Structure& structure) {
+    const auto* start = reinterpret_cast<const std::uint8_t*>(&structure);
+    bytes.insert(bytes.end(), start, start + sizeof(Structure));
 }
 
-void COFFWriter::writeHeader(const COFFObject& object, std::vector<uint8_t>& buffer) {
-    // File header
-    appendBytes(buffer, &object.header, sizeof(IMAGE_FILE_HEADER));
-
-    // Section headers
-    for (const auto& section : object.sections) {
-        IMAGE_SECTION_HEADER sectionHeader = {};
-        writeSectionHeader(section, sectionHeader);
-        appendBytes(buffer, &sectionHeader, sizeof(IMAGE_SECTION_HEADER));
+template <typename Field>
+Field fit(std::size_t number) {
+    if (number > std::numeric_limits<Field>::max()) {
+        throw utils::InternalError(std::format("{} no cabe en un campo del objeto", number));
     }
+    return static_cast<Field>(number);
 }
 
-void COFFWriter::writeSectionHeader(const COFFSection& section, IMAGE_SECTION_HEADER& header) {
-    // Copy name (max 8 characters)
-    std::string name = section.name;
-    if (name.length() > 8) {
-        name = name.substr(0, 8);
-    }
-    std::memcpy(header.Name, name.c_str(), name.length());
+std::size_t sizeOfRelocations(const COFFSection& section) {
+    return section.relocations.size() * sizeof(IMAGE_RELOCATION);
+}
 
-    // Section data info
-    header.Misc.VirtualSize = static_cast<uint32_t>(section.size());
-    header.VirtualAddress = section.virtualAddress;
-    header.SizeOfRawData = static_cast<uint32_t>(section.size());
-    header.PointerToRawData = 0;      // Will be updated later
-    header.PointerToRelocations = 0;  // Will be updated later
-    header.PointerToLinenumbers = 0;
-    header.NumberOfRelocations = static_cast<uint16_t>(section.relocations.size());
-    header.NumberOfLinenumbers = 0;
+// The data goes at that offset of the file, and the relocations after it.
+IMAGE_SECTION_HEADER headerOf(const COFFSection& section, std::size_t offset) {
+    IMAGE_SECTION_HEADER header{};
+    if (section.name.size() > sizeof(header.Name)) {
+        throw utils::InternalError("el nombre de una sección es demasiado largo: " + section.name);
+    }
+    std::memcpy(header.Name, section.name.data(), section.name.size());
+    header.SizeOfRawData = fit<std::uint32_t>(section.data.size());
+    if (!section.data.empty()) {
+        header.PointerToRawData = fit<std::uint32_t>(offset);
+    }
+    if (!section.relocations.empty()) {
+        header.PointerToRelocations = fit<std::uint32_t>(offset + section.data.size());
+    }
+    header.NumberOfRelocations = fit<std::uint16_t>(section.relocations.size());
     header.Characteristics = section.characteristics;
+    return header;
 }
 
-void COFFWriter::writeSections(const COFFObject& object, std::vector<uint8_t>& buffer) {
-    for (const auto& section : object.sections) {
-        // Section data
-        buffer.insert(buffer.end(), section.data.begin(), section.data.end());
-
-        // Relocations for this section
-        for (const auto& reloc : section.relocations) {
-            appendBytes(buffer, &reloc, sizeof(IMAGE_RELOCATION));
-        }
-    }
-}
-
-void COFFWriter::writeSymbols(const COFFObject& object, std::vector<uint8_t>& buffer) {
-    for (const auto& symbol : object.symbols) {
-        IMAGE_SYMBOL symbolEntry = {};
-        writeSymbol(symbol, symbolEntry);
-        appendBytes(buffer, &symbolEntry, sizeof(IMAGE_SYMBOL));
-    }
-}
-
-void COFFWriter::writeSymbol(const COFFSymbol& symbol, IMAGE_SYMBOL& entry) {
-    // Symbol name
-    if (symbol.name.length() <= 8) {
-        // Short name
-        std::memcpy(entry.N.ShortName, symbol.name.c_str(), symbol.name.length());
-        entry.N.Name.Zeroes = 0;
+// A name of more than 8 bytes goes with the other long ones, and here only where it is.
+IMAGE_SYMBOL entryOf(const COFFSymbol& symbol, std::string& longNames) {
+    IMAGE_SYMBOL entry{};
+    if (symbol.name.size() <= sizeof(entry.N.ShortName)) {
+        std::memcpy(entry.N.ShortName, symbol.name.data(), symbol.name.size());
     } else {
-        // Long name - will be in string table
-        entry.N.Name.Zeroes = 0;
-        entry.N.Name.Offset = 0;  // Will be updated with string table offset
+        // They start after their own size.
+        entry.N.Name.Offset = fit<std::uint32_t>(sizeof(std::uint32_t) + longNames.size());
+        longNames += symbol.name + '\0';
     }
-
-    // Symbol properties
     entry.Value = symbol.value;
     entry.SectionNumber = symbol.sectionNumber;
     entry.Type = symbol.type;
     entry.StorageClass = symbol.storageClass;
-    entry.NumberOfAuxSymbols = symbol.auxSymbols;
+    return entry;
 }
 
-void COFFWriter::writeStringTable(const COFFObject& object, std::vector<uint8_t>& buffer) {
-    if (object.stringTable.empty()) {
-        // Empty string table (just size)
-        uint32_t size = sizeof(uint32_t);
-        appendBytes(buffer, &size, sizeof(uint32_t));
-        return;
-    }
+}  // namespace
 
-    // Calculate total size
-    uint32_t totalSize = sizeof(uint32_t);  // Size of string table
-    for (const auto& str : object.stringTable) {
-        totalSize += static_cast<uint32_t>(str.length() + 1);  // +1 for null terminator
-    }
-
-    // Write size
-    appendBytes(buffer, &totalSize, sizeof(uint32_t));
-
-    // Write strings
-    for (const auto& str : object.stringTable) {
-        buffer.insert(buffer.end(), str.begin(), str.end());
-        buffer.push_back(0);  // Null terminator
-    }
-}
-
-void COFFWriter::updateHeaderOffsets(std::vector<uint8_t>& buffer, const COFFObject& object) {
-    size_t offset =
+std::vector<std::uint8_t> writeCOFF(const COFFObject& object) {
+    const std::size_t dataOffset =
         sizeof(IMAGE_FILE_HEADER) + object.sections.size() * sizeof(IMAGE_SECTION_HEADER);
 
-    // Update section data pointers
-    for (size_t i = 0; i < object.sections.size(); ++i) {
-        const auto& section = object.sections[i];
-        size_t sectionHeaderOffset = sizeof(IMAGE_FILE_HEADER) + i * sizeof(IMAGE_SECTION_HEADER);
+    std::vector<std::uint8_t> sectionHeaders;
+    std::size_t offset = dataOffset;
+    for (const COFFSection& section : object.sections) {
+        append(sectionHeaders, headerOf(section, offset));
+        offset += section.data.size() + sizeOfRelocations(section);
+    }
 
-        // Update PointerToRawData
-        size_t dataOffset = offset;
-        std::memcpy(&buffer[sectionHeaderOffset + offsetof(IMAGE_SECTION_HEADER, PointerToRawData)],
-                    &dataOffset, sizeof(uint32_t));
+    // Its Characteristics stay at 0: they are for programs, not for objects.
+    IMAGE_FILE_HEADER header{};
+    header.Machine = IMAGE_FILE_MACHINE_AMD64;
+    header.NumberOfSections = fit<std::uint16_t>(object.sections.size());
+    header.PointerToSymbolTable = fit<std::uint32_t>(offset);
+    header.NumberOfSymbols = fit<std::uint32_t>(object.symbols.size());
 
-        // Update PointerToRelocations
-        if (!section.relocations.empty()) {
-            size_t relocOffset = offset + section.size();
-            std::memcpy(
-                &buffer[sectionHeaderOffset + offsetof(IMAGE_SECTION_HEADER, PointerToRelocations)],
-                &relocOffset, sizeof(uint32_t));
+    std::vector<std::uint8_t> bytes;
+    append(bytes, header);
+    bytes.insert(bytes.end(), sectionHeaders.begin(), sectionHeaders.end());
+    for (const COFFSection& section : object.sections) {
+        bytes.insert(bytes.end(), section.data.begin(), section.data.end());
+        for (const IMAGE_RELOCATION& relocation : section.relocations) {
+            append(bytes, relocation);
         }
-
-        offset += section.size() + section.relocations.size() * sizeof(IMAGE_RELOCATION);
     }
 
-    // Update symbol table pointer
-    if (!object.symbols.empty()) {
-        std::memcpy(&buffer[offsetof(IMAGE_FILE_HEADER, PointerToSymbolTable)], &offset,
-                    sizeof(uint32_t));
+    std::string longNames;
+    for (const COFFSymbol& symbol : object.symbols) {
+        append(bytes, entryOf(symbol, longNames));
     }
-}
-
-void COFFWriter::appendBytes(std::vector<uint8_t>& buffer, const void* data, size_t size) {
-    const uint8_t* bytes = static_cast<const uint8_t*>(data);
-    buffer.insert(buffer.end(), bytes, bytes + size);
-}
-
-// ========================================================================
-// Helper functions
-// ========================================================================
-
-COFFObject createBasicCOFFObject() {
-    COFFObject object;
-
-    // Add .text section
-    COFFSection textSection(".text",
-                            IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_READ);
-    object.addSection(std::move(textSection));
-
-    // Add .data section
-    COFFSection dataSection(
-        ".data", IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_WRITE);
-    object.addSection(std::move(dataSection));
-
-    // Add .rdata section
-    COFFSection rdataSection(".rdata", IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ);
-    object.addSection(std::move(rdataSection));
-
-    return object;
-}
-
-bool writeCOFFObject(const COFFObject& object, const std::string& filename) {
-    COFFWriter writer;
-    return writer.writeObject(object, filename);
+    append(bytes, fit<std::uint32_t>(sizeof(std::uint32_t) + longNames.size()));
+    bytes.insert(bytes.end(), longNames.begin(), longNames.end());
+    return bytes;
 }
 
 }  // namespace cpp20::compiler::backend::coff

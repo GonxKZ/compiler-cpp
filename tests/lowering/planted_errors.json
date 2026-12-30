@@ -1,0 +1,20 @@
+[
+  {
+    "name": "a number that is not 0 or 1 converts to bool as it is",
+    "file": "src/lowering/Lowering.cpp",
+    "search": "expression.type->kind() == types::TypeKind::Bool ? number != 0 : number",
+    "replace": "number"
+  },
+  {
+    "name": "a large unsigned int converts to a negative long long",
+    "file": "src/lowering/Lowering.cpp",
+    "search": "if (types::TargetInfo::isSigned(type) || unusedBits == 0) {",
+    "replace": "if (true) {"
+  },
+  {
+    "name": "any function that ends without a return gives 0",
+    "file": "src/lowering/Lowering.cpp",
+    "search": "if (declaration.name != \"main\") {",
+    "replace": "if (false) {"
+  }
+]
