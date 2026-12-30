@@ -57,7 +57,7 @@ function(add_programs_test module)
     set_tests_properties(${module}.${arg_NAME} PROPERTIES TIMEOUT 600)
 endfunction()
 
-foreach(name IN ITEMS cases run scope toolchains)
+foreach(name IN ITEMS cases random_programs ranges run scope toolchains)
     add_harness_test(harness NAME ${name} LABEL unit COMMAND test_${name}.py)
 endforeach()
 add_harness_test(programs NAME coverage LABEL programs COMMAND scope.py)
@@ -86,9 +86,13 @@ foreach(folder IN ITEMS errors unsupported)
     add_programs_test(reference NAME ${folder}.clang LABEL reference TOOLS CLANG
         COMMAND run.py ${folder} --with clang)
 endforeach()
+set(agree ubsan)
 if(WIN32)
+    list(APPEND agree cl)
     foreach(folder IN ITEMS programs errors)
         add_programs_test(reference NAME ${folder}.cl LABEL reference TOOLS CL
             COMMAND run.py ${folder} --with cl)
     endforeach()
 endif()
+add_programs_test(reference NAME random LABEL reference TOOLS CLANG LLD_LINK
+    COMMAND random_programs.py 1 200 --with ${agree})
