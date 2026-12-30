@@ -8,7 +8,7 @@ Esta página explica qué se entregan las fases, con el código delante. [alcanc
 
 ![El recorrido de ret42.cpp: SourceManager entrega el texto a openUnit, que da tokens a analyze, que da el árbol a lower, que da la IR a codegen::generate, que da un MachineModule a coff::writeObject, cuyos bytes se escriben en ret42.obj. openUnit, analyze y lower avisan de sus errores a DiagnosticEngine.](diagramas/recorrido.svg)
 
-Hoy la cadena llega hasta el final con un solo tipo de programa: funciones sin parámetros que devuelven un entero, como `int main() { return 42; }`. Lo demás se rechaza con un error que lo nombra.
+Hoy la cadena llega hasta el final con un solo tipo de programa: funciones sin parámetros que devuelven un `int`, como `int main() { return 42; }`. Lo demás se rechaza con un error que lo nombra.
 
 | Entrada | Recibe | Devuelve | Dónde está |
 |---|---|---|---|

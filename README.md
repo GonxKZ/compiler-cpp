@@ -4,7 +4,7 @@
 
 Un compilador de un subconjunto de C++20, escrito desde cero, que produce código para Windows de 64 bits.
 
-**Hoy solo traduce funciones sin parámetros que devuelven un entero**, como `int main() { return 42; }`. Con ese programa recorre todas las fases y escribe un objeto que `link.exe` enlaza y Windows ejecuta. Lo demás lo rechaza con un error que dice qué es y dónde está:
+**Hoy solo traduce funciones sin parámetros que devuelven un `int`**, como `int main() { return 42; }`. Con ese programa recorre todas las fases y escribe un objeto que `link.exe` enlaza y Windows ejecuta. Lo demás lo rechaza con un error que dice qué es y dónde está:
 
 ```console
 $ cpp20-compiler -c suma.cpp
@@ -23,7 +23,7 @@ La versión 0.2.0 traerá parámetros, variables, punteros y control de flujo. [
 | Errores (`src/common/diagnostics`) | salen con archivo, línea, columna y código, y una marca debajo del texto |
 | Lector (`src/frontend/lexer`) | reconoce todos los signos y las palabras de C++20, y calcula el valor de los enteros, los caracteres y las cadenas corrientes |
 | Tipos (`src/types`) | los de la versión 0.2.0, con los tamaños que tienen en Windows |
-| Analizador, comprobación de tipos y generador | solo funciones sin parámetros que devuelven un entero |
+| Analizador, comprobación de tipos y generador | solo funciones sin parámetros que devuelven un `int` |
 | Escritor de objetos (`src/backend/coff`) | escribe funciones, símbolos y relocalizaciones; faltan los datos y las tablas de desenrollado |
 | Convención de llamada de Windows x64 (`src/backend/abi` y `frame`) | dice en qué registro viaja cada entero o puntero y cuánta pila reserva una función; el generador todavía no la usa |
 | Preprocesador y llamada al enlazador | no están: sin `-c`, o con `-E`, el compilador termina con 3 |

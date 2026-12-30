@@ -26,7 +26,7 @@ namespace {
 constexpr const char* HELP = R"(Uso: cpp20-compiler [opciones] archivo
 
 Compilador de C++20 para Windows x64. Esta versión solo traduce funciones sin
-parámetros que devuelven un número, como «int main() { return 42; }».
+parámetros que devuelven un int, como «int main() { return 42; }».
 
 Qué hace con el archivo:
   -c               Lo compila y escribe el objeto, archivo.obj

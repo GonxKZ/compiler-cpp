@@ -8,7 +8,7 @@ Nothing has been published yet. This is what has changed since the code of 2025.
 
 ### Added
 
-- `-c` compiles the first program. A function without parameters that returns an integer, such as `int main() { return 42; }`, becomes an object that `link.exe` and `lld-link` accept. Anything else is an error that names what is not supported yet.
+- `-c` compiles the first program. A function without parameters that returns an `int`, such as `int main() { return 42; }`, becomes an object that `link.exe` and `lld-link` accept. Anything else is an error that names what is not supported yet.
 - `-fsyntax-only` only checks the program. `--emit-ast` and `--emit-ir` write its tree and its intermediate representation.
 - An error shows the file, the line, the column, a code, and the line of the program with a mark under the place. In a terminal it has colors, unless the variable `NO_COLOR` exists. After 20 errors, the rest are only counted.
 - `cmake --workflow --preset dev` configures, builds and tests the project from a clean clone, on Linux and on Windows. The preset `release` builds what is installed, and `asan` finds errors with sanitizers.

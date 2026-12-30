@@ -2,7 +2,7 @@
 
 El compilador traduce un subconjunto de C++20 que crece en cada versión. Esta página dice qué entra en cada una y qué queda fuera. El porqué está en el [ADR 0001](decisiones/0001-un-subconjunto-declarado.md).
 
-**La versión actual, la 0.1.0, solo traduce funciones sin parámetros que devuelven un entero constante**, como `int main() { return 42; }`. Las tablas son el compromiso de las siguientes. Los identificadores de la primera columna y los nombres entre comillas invertidas no cambian de una versión a otra, porque las pruebas los citan.
+**La versión actual, la 0.1.0, solo traduce funciones sin parámetros que devuelven un `int` constante**, como `int main() { return 42; }`. Las tablas son el compromiso de las siguientes. Los identificadores de la primera columna y los nombres entre comillas invertidas no cambian de una versión a otra, porque las pruebas los citan.
 
 ## Nivel 1, versión 0.2.0
 
