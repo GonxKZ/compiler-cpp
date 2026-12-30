@@ -5,14 +5,17 @@ from __future__ import annotations
 import contextlib
 import io
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import cases
 import run
+from run import MismatchError
 from test_cases import FolderTest
 from toolchains import THIS, Toolchain
 
-FAKE = (sys.executable, str(Path(__file__).with_name("fake_compiler.py")))
+# As this compiler, it writes in UTF-8 also on Windows.
+FAKE = (sys.executable, "-X", "utf8", str(Path(__file__).with_name("fake_compiler.py")))
 HEADER = "// It greets.\n// rows: N1-14\n// exit: 3\n// output:\n//   hello\n"
 HELLO = f'{HEADER}print("hello"); sys.exit(3)\n'
 IMPORTS = "import sys\n"
@@ -23,15 +26,16 @@ class HarnessTest(FolderTest):
 
     compiler = THIS
     runner: tuple[str, ...] | None = (sys.executable,)
-    timeout = 60.0
+
+    def toolchain(self) -> Toolchain:
+        return Toolchain(self.compiler, FAKE, FAKE, runner=self.runner)
 
     def harness(self, folder: str, *names: str, update: bool = False) -> tuple[bool, str]:
         """Return whether everything is as it should be and what the harness writes."""
-        toolchain = Toolchain(self.compiler, FAKE, FAKE, runner=self.runner, timeout=self.timeout)
         work = self.root / "work"
         written = io.StringIO()
         with contextlib.redirect_stdout(written):
-            passed = run.check(self.root / folder, toolchain, work, names, update=update)
+            passed = run.check(self.root / folder, self.toolchain(), work, names, update=update)
         return passed, written.getvalue()
 
     def passes(self, folder: str, *names: str) -> str:
@@ -78,9 +82,11 @@ class ProgramTest(HarnessTest):
         self.fails("programs", "sample: there is no sample.obj")
 
     def test_a_compiler_that_does_not_end(self) -> None:
-        self.timeout = 3
         self.program("#compiler while True: pass")
-        self.fails("programs", "sample: it does not compile", "has not ended in 3 seconds")
+        [case] = self.load("programs")
+        with self.assertRaisesRegex(MismatchError, "it does not compile") as raised:
+            run.build(case, replace(self.toolchain(), timeout=1), self.root)
+        self.assertIn("it has not ended in 1 seconds", raised.exception.details)
 
     def test_one_that_does_not_link(self) -> None:
         self.program('#linker output.unlink(); sys.exit("undefined symbol: f")')
@@ -103,9 +109,11 @@ class ProgramTest(HarnessTest):
         self.fails("programs", "sample: it ends with 4 instead of 3")
 
     def test_one_that_does_not_end(self) -> None:
-        self.timeout = 3
-        self.program('print("hello", flush=True)\nwhile True: pass')
-        self.fails("programs", "sample: it has not ended in 3 seconds")
+        self.program('print("hello")\nwhile True: pass')
+        [case] = self.load("programs")
+        program = run.build(case, self.toolchain(), self.root)
+        with self.assertRaisesRegex(MismatchError, "it has not ended in 1 seconds"):
+            run.execute(case, program, replace(self.toolchain(), timeout=1))
 
     def test_one_that_does_not_stop_writing(self) -> None:
         self.program('while True: print("hello" * 1000)')
