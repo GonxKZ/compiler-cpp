@@ -1,0 +1,74 @@
+[
+  {
+    "name": "a header with a mistake is accepted",
+    "file": "tests/harness/cases.py",
+    "search": "        elif fields:\n",
+    "replace": "        elif False:\n"
+  },
+  {
+    "name": "a name of the list that does not exist is accepted",
+    "file": "tests/harness/cases.py",
+    "search": "    if unknown:\n",
+    "replace": "    if False:\n"
+  },
+  {
+    "name": "another output is accepted",
+    "file": "tests/harness/run.py",
+    "search": "if result.output != case.output:",
+    "replace": "if False:"
+  },
+  {
+    "name": "another exit code is accepted",
+    "file": "tests/harness/run.py",
+    "search": "if result.code != case.exit_code:",
+    "replace": "if False:"
+  },
+  {
+    "name": "a file left after an error is accepted",
+    "file": "tests/harness/run.py",
+    "search": "if result.code != expected or output.exists():",
+    "replace": "if result.code != expected:"
+  },
+  {
+    "name": "one error more or one less is accepted",
+    "file": "tests/harness/run.py",
+    "search": "if len(found) != len(case.errors) or not",
+    "replace": "if not"
+  },
+  {
+    "name": "nobody hears that a pending program is right",
+    "file": "tests/harness/run.py",
+    "search": "    for name in ready:\n",
+    "replace": "    for name in ():\n"
+  },
+  {
+    "name": "a program that is wrong does not make the test fail",
+    "file": "tests/harness/run.py",
+    "search": "    return not wrong\n",
+    "replace": "    return True\n"
+  },
+  {
+    "name": "the line ends of Windows count",
+    "file": "tests/harness/toolchains.py",
+    "search": ".replace(\"\\r\\n\", \"\\n\")",
+    "replace": ""
+  },
+  {
+    "name": "a row without programs is accepted",
+    "file": "tests/harness/scope.py",
+    "search": "for row in rows if row not in used]",
+    "replace": "for row in ()]"
+  },
+  {
+    "name": "the smallest number can be divided by -1",
+    "file": "tests/harness/ranges.py",
+    "search": " or (kind.signed and a[0] == kind.low and b[0] <= -1 <= b[1])",
+    "replace": ""
+  },
+  {
+    "name": "two compilers that write different things agree",
+    "file": "tests/harness/random_programs.py",
+    "search": "if first.output != second.output:",
+    "replace": "if False:"
+  }
+]

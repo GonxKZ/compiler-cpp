@@ -26,3 +26,13 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: build
+
+  # The image that runs programs for Windows on Linux.
+  - package-ecosystem: docker
+    directory: /tools/wine
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
