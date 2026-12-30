@@ -21,5 +21,5 @@ El proyecto escribe su generador: traduce la representación intermedia a instru
 
 ## Alternativas descartadas
 
-- **LLVM desde el principio.** Ahorra el generador, las tablas de desenrollado y la optimización. No ahorra lo que depende de C++ y de MSVC: los nombres decorados, la disposición de las estructuras y el paso del árbol a la representación intermedia. Además, construir el proyecto exigiría sus bibliotecas: 316 archivos y 617 MB en Ubuntu 26.04 con LLVM 21.1.8.
+- **LLVM desde el principio.** Ahorra el generador, las tablas de desenrollado y la optimización. No ahorra lo que depende de C++ y de MSVC: los nombres decorados, la disposición de las estructuras y el paso del árbol a la representación intermedia. Además, construir el proyecto exigiría sus bibliotecas: 226 archivos y 351 MB en Ubuntu 26.04 con LLVM 21.1.8.
 - **Un enlazador propio.** `link.exe` y `lld-link` son gratuitos y ya resuelven las bibliotecas de Windows.

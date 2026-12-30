@@ -2,28 +2,33 @@
 
 [![CI](https://github.com/GonxKZ/compiler-cpp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GonxKZ/compiler-cpp/actions/workflows/ci.yml?query=branch%3Amain)
 
-Un compilador de un subconjunto de C++20, escrito desde cero, que producirá programas para Windows de 64 bits.
+Un compilador de un subconjunto de C++20, escrito desde cero, que produce código para Windows de 64 bits.
 
-**Todavía no compila ningún programa.** La versión 0.1.0 lee la orden y los archivos, dice qué fase falta y no escribe nada:
+**Hoy solo traduce funciones sin parámetros que devuelven un entero**, como `int main() { return 42; }`. Con ese programa recorre todas las fases y escribe un objeto que `link.exe` enlaza y Windows ejecuta. Lo demás lo rechaza con un error que dice qué es y dónde está:
 
 ```console
-$ cpp20-compiler -c hola.cpp
-Error: este compilador todavía no sabe compilar (-c)
-$ echo $?
-3
+$ cpp20-compiler -c suma.cpp
+suma.cpp:1:10: error: característica no admitida: parámetros de función [E2002]
+int suma(int a, int b) {
+         ^
 ```
 
-La primera versión que llegará a un `.exe` es la 0.2.0, con funciones, enteros, punteros y control de flujo. [Qué admite](docs/alcance.md) enumera lo que entra en cada versión y lo que queda fuera: entre otras cosas, las plantillas, las clases con métodos, las excepciones, los módulos y las corrutinas.
+La versión 0.2.0 traerá parámetros, variables, punteros y control de flujo. [Qué admite](docs/alcance.md) enumera lo que entra en cada versión y lo que queda fuera: entre otras cosas, las plantillas, las clases con métodos, las excepciones, los módulos y las corrutinas.
 
 ## Qué hay hecho
 
 | Pieza | Hoy |
 |---|---|
 | Línea de órdenes (`src/driver`) | lee las opciones y los archivos de respuesta (`@archivo`), y dice qué está mal en la orden |
-| Convención de llamada de Windows x64 (`src/backend/abi` y `frame`) | dice en qué registro viaja cada entero o puntero y cuánta pila reserva una función; a los `float` y `double` todavía no les da registro |
-| Lectura de archivos (`src/common/diagnostics`) | carga los archivos y sabe en qué línea y columna está cada carácter |
-| Tipos, símbolos, representación intermedia, escritor de objetos y utilidades de texto y archivos | compilan, pero no tienen pruebas ni están conectados |
-| Preprocesador, analizador, generador de código y lo demás | hay código de 2025 que no funciona y no se compila; [`cmake/unbuilt.txt`](cmake/unbuilt.txt) dice qué le pasa a cada archivo |
+| Errores (`src/common/diagnostics`) | salen con archivo, línea, columna y código, y una marca debajo del texto |
+| Lector (`src/frontend/lexer`) | reconoce todos los signos y las palabras de C++20, y calcula el valor de los enteros, los caracteres y las cadenas corrientes |
+| Tipos (`src/types`) | los de la versión 0.2.0, con los tamaños que tienen en Windows |
+| Analizador, comprobación de tipos y generador | solo funciones sin parámetros que devuelven un entero |
+| Escritor de objetos (`src/backend/coff`) | escribe funciones, símbolos y relocalizaciones; faltan los datos y las tablas de desenrollado |
+| Convención de llamada de Windows x64 (`src/backend/abi` y `frame`) | dice en qué registro viaja cada entero o puntero y cuánta pila reserva una función; el generador todavía no la usa |
+| Preprocesador y llamada al enlazador | no están: sin `-c`, o con `-E`, el compilador termina con 3 |
+
+Queda código de 2025 que no funciona y no se compila. [`cmake/unbuilt.txt`](cmake/unbuilt.txt) dice qué le pasa a cada archivo.
 
 ## Cómo se construye
 
@@ -47,9 +52,36 @@ cmake --install build/release --prefix "$HOME/.local"
 
 La instalación copia `bin/cpp20-compiler`, la licencia y este archivo.
 
+## Compilar un programa
+
+En Windows, desde la misma consola de desarrollador:
+
+```bat
+echo int main() { return 42; } > ret42.cpp
+build\dev\bin\cpp20-compiler -c ret42.cpp
+link /entry:main /subsystem:console /nodefaultlib ret42.obj
+ret42
+echo %ERRORLEVEL%
+```
+
+La última orden enseña el número que ha devuelto el programa. `/entry:main` hace que empiece en `main`, sin pasar antes por la biblioteca de C, que aquí no hace falta.
+
+En Linux se puede enlazar el mismo objeto con `lld-link`, que en Ubuntu está en el paquete `lld`:
+
+```sh
+echo 'int main() { return 42; }' > ret42.cpp
+build/dev/bin/cpp20-compiler -c ret42.cpp
+lld-link /entry:main /subsystem:console /nodefaultlib ret42.obj
+```
+
+El resultado, `ret42.exe`, sigue siendo un programa de Windows.
+
+`cpp20-compiler --help` enumera las demás opciones. Con `--emit-ast` y `--emit-ir` enseña cómo ha entendido el programa.
+
 ## Más información
 
-- [La documentación](docs/README.md) explica qué admite cada versión y las decisiones técnicas, como la de no usar LLVM.
+- [La arquitectura](docs/arquitectura.md) sigue un programa por todas las fases, del texto al objeto.
+- [La documentación](docs/README.md) reúne también lo que admite cada versión y las decisiones técnicas, como la de no usar LLVM.
 - [CONTRIBUTING.md](CONTRIBUTING.md) dice cómo se comprueba un cambio antes de subirlo.
 - [SECURITY.md](SECURITY.md) dice cómo avisar en privado de un fallo de seguridad.
 

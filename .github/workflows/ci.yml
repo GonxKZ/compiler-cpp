@@ -87,6 +87,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           cmake --workflow --preset dev
           cmake --workflow --preset release
+          # What the README says to type here. The program that it makes ends with 42.
+          $commands = [regex]::Match((Get-Content -Raw README.md), '(?s)```bat\r?\n(.+?)```').Groups[1].Value
+          Set-Content readme.cmd ($commands + "if %ERRORLEVEL%==42 exit /b 0`r`nexit /b 1")
+          cmd /c .\readme.cmd
 
   readme:
     name: README
@@ -101,7 +105,7 @@ jobs:
           pipx install cmake==3.25.2
           cmake --version
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21 libgtest-dev
+          sudo apt-get install --yes --no-install-recommends lld llvm libgtest-dev
       # The address in the README becomes this folder, so git clone brings this change.
       - name: Run its commands in an empty folder
         env:
