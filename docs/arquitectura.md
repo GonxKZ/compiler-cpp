@@ -91,11 +91,14 @@ struct Token {
     bool isMalformed : 1 = false;               // an error has already said what is wrong with it
     std::uint32_t length = 0;                   // in the file, in bytes
     diagnostics::SourceLocation location = {};  // where it is written
-    diagnostics::SourceLocation usedAt = {};  // the same, unless a macro brings it to another place
+    // Where an error about it goes. The same place, unless a macro brings it to another one.
+    diagnostics::SourceLocation usedAt = {};
 };
 ```
 
 Un token no copia el texto: `spelling()` lo busca en `SourceManager`. `TokenKind` tiene ya todos los signos y las palabras de C++20.
+
+Las dos posiciones solo son distintas en lo que sale de una macro: `location` está en su definición, y `usedAt`, donde el programa la usa. Los errores van a `usedAt`, y el árbol guarda esa misma. Con ella, `SourceManager` podrá decir en una nota de qué macro sale el texto cuando haya preprocesador.
 
 El valor de un literal se calcula en un solo sitio, `readLiteral()`. El preprocesador y la semántica lo comparten para que `#if 0x10` y `return 0x10` no puedan decir cosas distintas.
 

@@ -227,6 +227,13 @@ std::string spelling(const Token& token, const diagnostics::SourceManager& sourc
     return clean;
 }
 
+diagnostics::SourceLocation locationIn(const Token& token, std::size_t offset) {
+    if (token.usedAt != token.location) {
+        return token.usedAt;
+    }
+    return {token.usedAt.file, static_cast<std::uint32_t>(token.usedAt.offset + offset)};
+}
+
 std::string describe(TokenKind kind) {
     const auto index = static_cast<std::size_t>(kind);
     const std::string text(SPELLINGS.at(index));

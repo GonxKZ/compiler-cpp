@@ -1,6 +1,7 @@
 #include <compiler/frontend/parser/Parser.h>
 #include <compiler/frontend/parser/ParserDiagnostics.h>
 
+#include <cstddef>
 #include <format>
 #include <optional>
 #include <string>
@@ -49,9 +50,9 @@ private:
     void skip();
 
     void expected(std::string_view what, diagnostics::SourceLocation location);
-    void expected(std::string_view what) { expected(what, current_.location); }
+    void expected(std::string_view what) { expected(what, current_.usedAt); }
     void unsupported(std::string_view feature, diagnostics::SourceLocation location);
-    void unsupported(std::string_view feature) { unsupported(feature, current_.location); }
+    void unsupported(std::string_view feature) { unsupported(feature, current_.usedAt); }
     // Outside of a function: says that the current token should be something else, or that it
     // starts something that is not supported.
     void reject(std::string_view expectedInstead);
@@ -84,8 +85,10 @@ private:
     // Of the token before the current one.
     diagnostics::SourceLocation previousEnd_;
     bool previousIsMalformed_ = false;
-    // Where the last error is. A second one in the same token would say the same thing.
-    diagnostics::SourceLocation lastError_;
+    // How many tokens have been read, now and in the last error. A second error in the same token
+    // would say the same thing.
+    std::size_t tokensRead_ = 0;
+    std::size_t tokensAtLastError_ = 0;
     int levels_ = 0;
 };
 
@@ -94,7 +97,7 @@ std::unique_ptr<ast::TranslationUnit> Parser::parseUnit() {
         if (at(TokenKind::Semicolon)) {
             advance();  // a declaration that says nothing
         } else if (at(TokenKind::RightBrace)) {
-            diagnostics_.error(UNEXPECTED_BRACE, current_.location, "sobra «}»");
+            diagnostics_.error(UNEXPECTED_BRACE, current_.usedAt, "sobra «}»");
             advance();
         } else if (ast::Declaration* declaration = parseDeclaration()) {
             unit_->declarations.push_back(declaration);
@@ -106,7 +109,7 @@ std::unique_ptr<ast::TranslationUnit> Parser::parseUnit() {
 }
 
 ast::Declaration* Parser::parseDeclaration() {
-    const diagnostics::SourceLocation begin = current_.location;
+    const diagnostics::SourceLocation begin = current_.usedAt;
     if (!at(TokenKind::Int)) {
         const std::string word = at(TokenKind::Identifier) ? spelling(current_, sources_) : "";
         if (word == "module" || word == "import") {
@@ -157,7 +160,7 @@ ast::Declaration* Parser::parseDeclaration() {
         case TokenKind::Comma:
         case TokenKind::LeftBracket:
         case TokenKind::Semicolon:
-            unsupported("variables", name.location);
+            unsupported("variables", name.usedAt);
             return nullptr;
         case TokenKind::LeftBrace:
             unsupported("iniciar con llaves");
@@ -174,7 +177,7 @@ ast::Declaration* Parser::parseDeclaration() {
         case TokenKind::LeftBrace:
             break;
         case TokenKind::Semicolon:
-            unsupported("prototipos de función", name.location);
+            unsupported("prototipos de función", name.usedAt);
             return nullptr;
         case TokenKind::Arrow:
             unsupported("retorno deducido");
@@ -195,7 +198,7 @@ ast::Declaration* Parser::parseDeclaration() {
     const types::Type* type =
         types_.function(types_.builtin(types::TypeKind::Int), {}, /*isVariadic=*/false);
     return unit_->create<ast::Function>(rangeFrom(begin), unit_->keep(spelling(name, sources_)),
-                                        name.location, type, body);
+                                        name.usedAt, type, body);
 }
 
 bool Parser::parseParameters() {
@@ -210,7 +213,7 @@ bool Parser::parseParameters() {
 }
 
 ast::Compound* Parser::parseCompound() {
-    const diagnostics::SourceLocation begin = current_.location;
+    const diagnostics::SourceLocation begin = current_.usedAt;
     advance();
     std::vector<ast::Statement*> body;
     while (!at(TokenKind::RightBrace) && !at(TokenKind::EndOfFile)) {
@@ -265,7 +268,7 @@ ast::Statement* Parser::parseStatement() {
 }
 
 ast::Return* Parser::parseReturn() {
-    const diagnostics::SourceLocation begin = current_.location;
+    const diagnostics::SourceLocation begin = current_.usedAt;
     advance();
     ast::Expression* value = nullptr;
     if (!at(TokenKind::Semicolon)) {
@@ -355,7 +358,7 @@ ast::Expression* Parser::parseParentheses() {
 }
 
 ast::Literal* Parser::parseLiteral() {
-    const diagnostics::SourceLocation begin = current_.location;
+    const diagnostics::SourceLocation begin = current_.usedAt;
     std::vector<Token> tokens{current_};
     advance();
     while (tokens[0].kind == TokenKind::StringLiteral && at(TokenKind::StringLiteral)) {
@@ -388,10 +391,11 @@ const Token& Parser::ahead() {
 }
 
 void Parser::advance() {
-    previousEnd_ = {current_.location.file, current_.location.offset + current_.length};
+    previousEnd_ = locationIn(current_, current_.length);
     previousIsMalformed_ = current_.isMalformed;
     current_ = ahead_ ? *ahead_ : tokens_.next();
     ahead_.reset();
+    ++tokensRead_;
 }
 
 bool Parser::expect(TokenKind kind) {
@@ -459,22 +463,22 @@ bool Parser::canNest() {
         return true;
     }
     diagnostics_.error(
-        TOO_MUCH_NESTING, current_.location,
+        TOO_MUCH_NESTING, current_.usedAt,
         std::format("demasiados niveles, uno dentro de otro: el límite es {}", MAX_NESTING));
     return false;
 }
 
 void Parser::expected(std::string_view what, diagnostics::SourceLocation location) {
     // A string that is not closed also takes the `;`.
-    if (current_.location != lastError_ && !previousIsMalformed_) {
+    if (tokensRead_ != tokensAtLastError_ && !previousIsMalformed_) {
         diagnostics_.error(EXPECTED_TOKEN, location, std::format("se esperaba {}", what));
     }
-    lastError_ = current_.location;
+    tokensAtLastError_ = tokensRead_;
 }
 
 void Parser::unsupported(std::string_view feature, diagnostics::SourceLocation location) {
     diagnostics_.unsupported(NOT_SUPPORTED_BY_PARSER, location, feature);
-    lastError_ = current_.location;
+    tokensAtLastError_ = tokensRead_;
 }
 
 void Parser::reject(std::string_view expectedInstead) {

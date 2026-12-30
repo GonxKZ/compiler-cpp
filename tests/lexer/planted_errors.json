@@ -24,6 +24,12 @@
     "replace": "offset += 2;"
   },
   {
+    "name": "an error in a macro goes after the place where it is used",
+    "file": "src/frontend/lexer/Token.cpp",
+    "search": "if (token.usedAt != token.location) {",
+    "replace": "if (false) {"
+  },
+  {
     "name": "0x80000000 does not become unsigned",
     "file": "src/frontend/lexer/Literal.cpp",
     "search": "if (isSigned ? suffix->isUnsigned : !suffix->isUnsigned && base == 10) {",

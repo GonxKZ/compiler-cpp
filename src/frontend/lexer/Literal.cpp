@@ -55,7 +55,7 @@ public:
     bool readString(std::string& bytes);
 
     void unsupported(std::string_view feature) {
-        diagnostics_.unsupported(NOT_SUPPORTED_BY_LEXER, token_.location, feature);
+        diagnostics_.unsupported(NOT_SUPPORTED_BY_LEXER, token_.usedAt, feature);
     }
 
 private:
@@ -66,8 +66,7 @@ private:
     bool checkNoSuffix();
 
     void error(diagnostics::DiagnosticCode code, std::size_t offset, std::string_view message) {
-        const auto [file, start] = token_.location;
-        diagnostics_.error(code, {file, static_cast<std::uint32_t>(start + offset)}, message);
+        diagnostics_.error(code, locationIn(token_, offset), message);
     }
 
     const Token& token_;
@@ -230,10 +229,8 @@ std::optional<char> LiteralReader::readEscape() {
         return readNumericEscape(start, 16, std::numeric_limits<int>::max());
     }
     if (c == 'u' || c == 'U') {
-        diagnostics_.unsupported(
-            NOT_SUPPORTED_BY_LEXER,
-            {token_.location.file, static_cast<std::uint32_t>(token_.location.offset + start)},
-            "escapes \\u y \\U");
+        diagnostics_.unsupported(NOT_SUPPORTED_BY_LEXER, locationIn(token_, start),
+                                 "escapes \\u y \\U");
         return std::nullopt;
     }
     error(BAD_ESCAPE, start, std::format("escape desconocido: «\\{}»", c));

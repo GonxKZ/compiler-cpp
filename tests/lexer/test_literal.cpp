@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -224,6 +225,22 @@ TEST(LiteralTest, DoesNotRepeatTheErrorOfTheLexer) {
               "a.cpp:1:1: error: cadena sin cerrar [E1004]\n"
               "\"a\n"
               "^\n");
+}
+
+// Its text is in the first line, where the definition of the macro would be.
+TEST(LiteralTest, AnErrorInAMacroIsWhereTheProgramUsesIt) {
+    const std::vector<std::pair<std::string, std::string>> cases{
+        {"0b12", "la cifra «2» no existe en base 2 [E1006]"},
+        {"1.5", "característica no admitida: coma flotante [E1002]"},
+        {R"('\u0041')", R"(característica no admitida: escapes \u y \U [E1002])"},
+    };
+    for (const auto& [text, expected] : cases) {
+        Lexed lexed(text + "\n  X");
+        lexed.tokens[0].usedAt = lexed.tokens[1].location;
+        TypeContext types;
+        readLiteral(std::span(lexed.tokens).first(1), lexed.sources, types, lexed.diagnostics);
+        EXPECT_EQ(lexed.errors.str(), "a.cpp:2:3: error: " + expected + "\n  X\n  ^\n");
+    }
 }
 
 TEST(LiteralTest, RefusesOtherTokens) {

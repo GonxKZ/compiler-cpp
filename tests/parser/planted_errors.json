@@ -8,8 +8,14 @@
   {
     "name": "a string that is not closed is two mistakes",
     "file": "src/frontend/parser/Parser.cpp",
-    "search": "if (current_.location != lastError_ && !previousIsMalformed_) {",
-    "replace": "if (current_.location != lastError_) {"
+    "search": "if (tokensRead_ != tokensAtLastError_ && !previousIsMalformed_) {",
+    "replace": "if (tokensRead_ != tokensAtLastError_) {"
+  },
+  {
+    "name": "an error in a macro is where its text is written",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "void expected(std::string_view what) { expected(what, current_.usedAt); }",
+    "replace": "void expected(std::string_view what) { expected(what, current_.location); }"
   },
   {
     "name": "a program can have one level more than the limit",

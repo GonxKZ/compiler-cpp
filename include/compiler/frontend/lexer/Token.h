@@ -169,13 +169,18 @@ struct Token {
     bool isMalformed : 1 = false;               // an error has already said what is wrong with it
     std::uint32_t length = 0;                   // in the file, in bytes
     diagnostics::SourceLocation location = {};  // where it is written
-    diagnostics::SourceLocation usedAt = {};  // the same, unless a macro brings it to another place
+    // Where an error about it goes. The same place, unless a macro brings it to another one.
+    diagnostics::SourceLocation usedAt = {};
 };
 static_assert(sizeof(Token) <= 24 && std::is_trivially_copyable_v<Token>,
               "there are millions of them, and they are passed by value");
 
 // The characters of a token, without its splices.
 std::string spelling(const Token& token, const diagnostics::SourceManager& sources);
+
+// Where an error goes if it is `offset` bytes after the start of a token. The text that a macro
+// brings is not in the place where the program uses it, so there it is always the start.
+diagnostics::SourceLocation locationIn(const Token& token, std::size_t offset);
 
 // How to name a kind in an error: «;», or `un nombre` if it can be written in many ways.
 std::string describe(TokenKind kind);

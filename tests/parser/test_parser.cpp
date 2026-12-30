@@ -25,6 +25,47 @@ struct Parsed {
     std::string errors;
 };
 
+// A preprocessor that only knows a macro: X, which stands for the first line of the file.
+class SourceWithMacro final : public frontend::TokenSource {
+public:
+    SourceWithMacro(frontend::TokenSource& file, const diagnostics::SourceManager& sources) {
+        std::vector<frontend::Token> body;
+        frontend::Token token = file.next();
+        do {
+            body.push_back(token);
+            token = file.next();
+        } while (!token.startsLine);
+        for (; token.kind != TokenKind::EndOfFile; token = file.next()) {
+            if (spelling(token, sources) != "X") {
+                tokens_.push_back(token);
+                continue;
+            }
+            for (frontend::Token& copy : body) {
+                copy.usedAt = token.location;
+                tokens_.push_back(copy);
+            }
+        }
+        tokens_.push_back(token);
+    }
+
+    frontend::Token next() override { return tokens_[std::min(next_++, tokens_.size() - 1)]; }
+
+private:
+    std::vector<frontend::Token> tokens_;  // the last one is EndOfFile
+    std::size_t next_ = 0;
+};
+
+std::string errorsWithMacro(const std::string& text) {
+    diagnostics::SourceManager sources;
+    std::ostringstream errors;
+    diagnostics::DiagnosticEngine engine(sources, errors);
+    types::TypeContext types;
+    frontend::Lexer lexer(sources.add("a.cpp", text), sources, engine);
+    SourceWithMacro tokens(lexer, sources);
+    frontend::parse(tokens, sources, types, engine);
+    return errors.str();
+}
+
 Parsed parse(const std::string& text, std::size_t errorLimit = 20) {
     diagnostics::SourceManager sources;
     std::ostringstream errors;
@@ -163,6 +204,22 @@ TEST(ParserTest, SeveralMistakesAreSeveralErrors) {
               "a.cpp:4:19: error: se esperaba «;» [E2001]\n"
               "int i() { return 3 return 4; }\n"
               "                  ^\n");
+}
+
+TEST(ParserTest, AnErrorInAMacroIsWhereTheProgramUsesIt) {
+    // Two uses are two mistakes, although the text is the same.
+    EXPECT_EQ(errorsWithMacro(")\nint f() { return X; return X; }\n"),
+              "a.cpp:2:18: error: se esperaba una expresión [E2001]\n"
+              "int f() { return X; return X; }\n"
+              "                 ^\n"
+              "a.cpp:2:28: error: se esperaba una expresión [E2001]\n"
+              "int f() { return X; return X; }\n"
+              "                           ^\n");
+    // The end of the number is not in this line.
+    EXPECT_EQ(errorsWithMacro("1234567890\nint f() { return X }\n"),
+              "a.cpp:2:18: error: se esperaba «;» [E2001]\n"
+              "int f() { return X }\n"
+              "                 ^\n");
 }
 
 // What is after the error is still read as it should.
