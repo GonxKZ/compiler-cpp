@@ -34,8 +34,9 @@ private:
                 writeInside(*function.body);
                 return;
             }
+            default:
+                throw utils::InternalError("el volcado del árbol no conoce esa declaración");
         }
-        throw utils::InternalError("el volcado del árbol no conoce esa declaración");
     }
 
     void write(const Statement& statement) {
@@ -54,8 +55,9 @@ private:
                 }
                 return;
             }
+            default:
+                throw utils::InternalError("el volcado del árbol no conoce esa sentencia");
         }
-        throw utils::InternalError("el volcado del árbol no conoce esa sentencia");
     }
 
     void write(const Expression& expression) {
@@ -71,8 +73,9 @@ private:
                 writeLine("ImplicitConversion" + type, expression.range);
                 writeInside(*static_cast<const ImplicitConversion&>(expression).operand);
                 return;
+            default:
+                throw utils::InternalError("el volcado del árbol no conoce esa expresión");
         }
-        throw utils::InternalError("el volcado del árbol no conoce esa expresión");
     }
 
     // The value of a number, once there is one, and what the program says in the other cases.

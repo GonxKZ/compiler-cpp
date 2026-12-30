@@ -29,8 +29,9 @@ private:
             case ast::DeclarationKind::Function:
                 analyze(static_cast<ast::Function&>(declaration));
                 return;
+            default:
+                throw utils::InternalError("la semántica no conoce esa declaración");
         }
-        throw utils::InternalError("la semántica no conoce esa declaración");
     }
 
     void analyze(ast::Function& function) {
@@ -64,8 +65,9 @@ private:
             case ast::StatementKind::Return:
                 analyze(static_cast<ast::Return&>(statement));
                 return true;
+            default:
+                throw utils::InternalError("la semántica no conoce esa sentencia");
         }
-        throw utils::InternalError("la semántica no conoce esa sentencia");
     }
 
     void analyze(ast::Return& statement) {
@@ -84,10 +86,9 @@ private:
         switch (expression.kind) {
             case ast::ExpressionKind::Literal:
                 return analyze(static_cast<ast::Literal&>(expression));
-            case ast::ExpressionKind::ImplicitConversion:  // only this analysis makes them
-                break;
+            default:  // also a conversion, because only this analysis makes them
+                throw utils::InternalError("la semántica no conoce esa expresión");
         }
-        throw utils::InternalError("la semántica no conoce esa expresión");
     }
 
     bool analyze(ast::Literal& literal) {
