@@ -112,7 +112,9 @@ Dependabot propone cada semana las versiones nuevas de las acciones de GitHub y 
 1. Un pull request cambia la versión en `CMakeLists.txt` y, en `CHANGELOG.md`, el título «Unreleased» por la versión y la fecha: `## [0.2.0] - 2027-03-01`. Ese pull request ensaya la publicación: construye los paquetes de Linux y de Windows, los prueba y los deja para descargar, sin firmarlos ni publicarlos.
 2. Con el cambio en `main`, se sube la etiqueta de esa versión, como `v0.2.0`. Si no coincide con la de `CMakeLists.txt`, no se publica nada.
 
-El flujo se puede ensayar en cualquier momento desde la pestaña Actions, con «Release» y «Run workflow».
+El flujo se ensaya solo cada lunes, y en cualquier momento desde la pestaña Actions, con «Release» y «Run workflow».
+
+Cada programa lleva dentro sus bibliotecas, para no depender de las del sistema. El de Linux se construye en Alpine, porque las del Ubuntu de GitHub necesitan un procesador con AVX2. Una de las de Alpine, musl, pide en su licencia que su aviso acompañe al programa. Está en `.github/licenses/`, copiado del archivo `COPYRIGHT` de su código, y si Alpine cambia de versión de musl, el flujo falla hasta que se añade el de la nueva.
 
 ## Fallos de seguridad
 

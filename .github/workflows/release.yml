@@ -8,7 +8,10 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [.github/workflows/release.yml, CMakeLists.txt]
+    paths: [.github/workflows/release.yml, .github/licenses/**, CMakeLists.txt]
+  # Nothing else builds the program with musl, which can also change on its own.
+  schedule:
+    - cron: "11 6 * * 1"
   workflow_dispatch:
     inputs:
       tag:
@@ -60,36 +63,58 @@ jobs:
     name: Package for Linux
     needs: version
     runs-on: ubuntu-26.04
+    # The program has its libraries inside, because those of another system can be older. The
+    # ones of the runner need a processor with AVX2, and glibc is under the LGPL, which asks
+    # for more than a notice. The ones of Alpine run on any x64, and its libc is musl.
+    container: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     timeout-minutes: 10
     env:
-      CXX: g++-15
+      CXX: g++
       PACKAGE: cpp20-compiler-${{ needs.version.outputs.version }}-linux-x64
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # First, because the image does not even have the shell of the other steps. The tests can
+      # ask for the tools of LLVM.
+      - name: Install what the runner has and Alpine does not
+        shell: sh
+        run: |
+          apk add --no-cache bash clang21 cmake g++ git lld21 llvm21 ninja-is-really-ninja \
+            python3 qemu-x86_64
+          echo /usr/lib/llvm21/bin >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the LLVM tools that some tests need
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
       - name: Build and test
-        run: cmake --workflow --preset release
-      # Only the program is linked again, now with its libraries inside, because those of
-      # another system can be older. GoogleTest gives warnings when it is linked like that.
+        run: |
+          cmake --preset release -D CMAKE_EXE_LINKER_FLAGS='-static-pie -Wl,-Map=%'
+          cmake --build --preset release
+          ctest --preset release
+      # What has to go with the program depends on the license of what is inside: musl asks for
+      # its notice, and the libraries of GCC for nothing. The map says what the linker has used.
+      - name: Only libraries whose license is known are inside
+        run: |
+          inside=$(sed -nE 's|^/.*/(.+\.a)\(.*|\1|p' build/release/bin/cpp20-compiler.map | sort -u | xargs)
+          if [[ "$inside" != "libc.a libgcc.a libgcc_eh.a libstdc++.a" ]]; then
+            echo "::error::Look at what the license of each library asks for: $inside"
+            exit 1
+          fi
+      # With another version of musl, cp fails until the notice of that version is added.
       - name: Package
         run: |
-          cmake --preset release -D CPP20_COMPILER_BUILD_TESTS=OFF \
-            -D CMAKE_EXE_LINKER_FLAGS=-static-pie
-          cmake --build --preset release
           cmake --install build/release --prefix "$PACKAGE"
+          musl=$(apk info -ve musl)
+          cp ".github/licenses/${musl%-r*}.txt" "$PACKAGE/share/doc/cpp20-compiler/LICENSE.musl"
           cmake -E tar czf "$PACKAGE.tar.gz" "$PACKAGE"
-      # chroot leaves it without anything that is not in the package.
-      - name: The packaged program runs on its own
+      # chroot leaves it without anything that is not in the package, and qemu64 is a processor
+      # without SSE4 or AVX.
+      - name: The packaged program runs on its own and on any processor
         run: |
           mkdir unpacked
-          tar --extract --file "$PACKAGE.tar.gz" --directory unpacked
-          sudo chroot "unpacked/$PACKAGE" /bin/cpp20-compiler --version | grep --fixed-strings "$VERSION"
+          tar -xzf "$PACKAGE.tar.gz" -C unpacked
+          cd "unpacked/$PACKAGE"
+          chroot . /bin/cpp20-compiler --version | grep -F "$VERSION"
+          qemu-x86_64 -cpu qemu64 bin/cpp20-compiler --version | grep -F "$VERSION"
+          ls -l share/doc/cpp20-compiler/LICENSE.musl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-linux
