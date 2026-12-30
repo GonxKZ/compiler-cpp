@@ -1,0 +1,23 @@
+name: Feature
+description: Something that the compiler should accept or do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [What the compiler accepts](https://github.com/GonxKZ/compiler-cpp/blob/main/docs/alcance.md) says what comes in each version, and what stays out and why.
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A program or a command that does not work today.
+      render: cpp
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: What it is for
+      description: What you cannot do without it, and how you do it now.
+    validations:
+      required: true

@@ -53,4 +53,4 @@ COFFObject createBasicCOFFObject();
  */
 bool writeCOFFObject(const COFFObject& object, const std::string& filename);
 
-} // namespace cpp20::compiler::backend::coff
+}  // namespace cpp20::compiler::backend::coff

@@ -17,15 +17,17 @@ namespace cpp20::compiler::common::utils {
 
 std::string toLower(const std::string& str) {
     std::string result = str;
-    std::transform(result.begin(), result.end(), result.begin(),
-                   [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+    std::transform(result.begin(), result.end(), result.begin(), [](char c) {
+        return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    });
     return result;
 }
 
 std::string toUpper(const std::string& str) {
     std::string result = str;
-    std::transform(result.begin(), result.end(), result.begin(),
-                   [](char c) { return static_cast<char>(std::toupper(static_cast<unsigned char>(c))); });
+    std::transform(result.begin(), result.end(), result.begin(), [](char c) {
+        return static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    });
     return result;
 }
 
@@ -50,8 +52,7 @@ std::string trimRight(const std::string& str) {
 }
 
 bool startsWith(const std::string& str, const std::string& prefix) {
-    return str.size() >= prefix.size() &&
-           str.compare(0, prefix.size(), prefix) == 0;
+    return str.size() >= prefix.size() && str.compare(0, prefix.size(), prefix) == 0;
 }
 
 bool endsWith(const std::string& str, const std::string& suffix) {
@@ -93,4 +94,4 @@ std::string replace(const std::string& str, const std::string& from, const std::
     return result;
 }
 
-} // namespace cpp20::compiler::common::utils
+}  // namespace cpp20::compiler::common::utils

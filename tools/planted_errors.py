@@ -88,9 +88,9 @@ def main() -> int:
             parser.error(f"there is no tests/{module}/planted_errors.json")
 
     def skip(folder: str, names: list[str]) -> list[str]:
-        if Path(folder) != ROOT:
-            return []
-        return [name for name in names if name == "build" or name.startswith(".")]
+        # The hidden ones also inside tools/, where uv leaves its environment.
+        hidden = [name for name in names if name.startswith(".")]
+        return [*hidden, "build"] if Path(folder) == ROOT else hidden
 
     shutil.rmtree(TREE.parent, ignore_errors=True)
     # Links stay links: compile_commands.json, for clangd, points to nothing until its

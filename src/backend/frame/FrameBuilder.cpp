@@ -3,8 +3,9 @@
  * @brief Constructor de frames de pila para x86_64
  */
 
-#include <compiler/backend/frame/FrameBuilder.h>
 #include <compiler/backend/abi/ABIContract.h>
+#include <compiler/backend/frame/FrameBuilder.h>
+
 #include <algorithm>
 
 namespace cpp20::compiler::backend {
@@ -15,10 +16,8 @@ namespace cpp20::compiler::backend {
 
 FrameBuilder::FrameBuilder() = default;
 
-FrameLayout FrameBuilder::buildFrameLayout(
-    const std::vector<ParameterInfo>& params,
-    size_t localSize,
-    size_t spillSize) {
+FrameLayout FrameBuilder::buildFrameLayout(const std::vector<ParameterInfo>& params,
+                                           size_t localSize, size_t spillSize) {
     using abi::ABIContract;
 
     FrameLayout layout;
@@ -34,7 +33,6 @@ FrameLayout FrameBuilder::buildFrameLayout(
 
 std::vector<ParameterInfo> FrameBuilder::classifyParameters(
     const std::vector<std::pair<size_t, size_t>>& paramSizes) {
-
     std::vector<ParameterInfo> params;
 
     for (size_t i = 0; i < paramSizes.size(); ++i) {
@@ -59,11 +57,11 @@ size_t FrameBuilder::calculateSpillSize(const std::vector<bool>& calleeSavedUsed
     size_t spillSize = 0;
 
     // Callee-saved registers that might need spilling
-    std::vector<int> calleeSaved = {3, 6, 7, 12, 13, 14, 15}; // RBX, RSI, RDI, R12-R15
+    std::vector<int> calleeSaved = {3, 6, 7, 12, 13, 14, 15};  // RBX, RSI, RDI, R12-R15
 
     for (size_t i = 0; i < calleeSaved.size() && i < calleeSavedUsed.size(); ++i) {
         if (calleeSavedUsed[i]) {
-            spillSize += 8; // 8 bytes per register
+            spillSize += 8;  // 8 bytes per register
         }
     }
 
@@ -74,4 +72,4 @@ bool FrameBuilder::validateFrame(const FrameLayout& layout) {
     return abi::ABIContract::validateFrameLayout(layout);
 }
 
-} // namespace cpp20::compiler::backend
+}  // namespace cpp20::compiler::backend

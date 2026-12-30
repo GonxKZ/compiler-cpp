@@ -10,6 +10,7 @@ project(cpp20-compiler
 option(CPP20_COMPILER_BUILD_TESTS "Build the tests" ON)
 option(CPP20_COMPILER_WARNINGS_AS_ERRORS "Stop the build on any warning" OFF)
 option(CPP20_COMPILER_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(CPP20_COMPILER_REQUIRE_TOOLS "Stop if a program that some test needs is missing" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -4,6 +4,7 @@
  */
 
 #include <compiler/ir/IR.h>
+
 #include <sstream>
 
 namespace cpp20::compiler::ir {
@@ -51,23 +52,57 @@ std::string BinaryInstruction::toString() const {
 
     std::string opStr;
     switch (opcode_) {
-        case IROpcode::Add: opStr = "add"; break;
-        case IROpcode::Sub: opStr = "sub"; break;
-        case IROpcode::Mul: opStr = "mul"; break;
-        case IROpcode::Div: opStr = "div"; break;
-        case IROpcode::Mod: opStr = "mod"; break;
-        case IROpcode::And: opStr = "and"; break;
-        case IROpcode::Or: opStr = "or"; break;
-        case IROpcode::Xor: opStr = "xor"; break;
-        case IROpcode::Shl: opStr = "shl"; break;
-        case IROpcode::Shr: opStr = "shr"; break;
-        case IROpcode::CmpEQ: opStr = "cmp eq"; break;
-        case IROpcode::CmpNE: opStr = "cmp ne"; break;
-        case IROpcode::CmpLT: opStr = "cmp lt"; break;
-        case IROpcode::CmpLE: opStr = "cmp le"; break;
-        case IROpcode::CmpGT: opStr = "cmp gt"; break;
-        case IROpcode::CmpGE: opStr = "cmp ge"; break;
-        default: opStr = "<unknown>"; break;
+        case IROpcode::Add:
+            opStr = "add";
+            break;
+        case IROpcode::Sub:
+            opStr = "sub";
+            break;
+        case IROpcode::Mul:
+            opStr = "mul";
+            break;
+        case IROpcode::Div:
+            opStr = "div";
+            break;
+        case IROpcode::Mod:
+            opStr = "mod";
+            break;
+        case IROpcode::And:
+            opStr = "and";
+            break;
+        case IROpcode::Or:
+            opStr = "or";
+            break;
+        case IROpcode::Xor:
+            opStr = "xor";
+            break;
+        case IROpcode::Shl:
+            opStr = "shl";
+            break;
+        case IROpcode::Shr:
+            opStr = "shr";
+            break;
+        case IROpcode::CmpEQ:
+            opStr = "cmp eq";
+            break;
+        case IROpcode::CmpNE:
+            opStr = "cmp ne";
+            break;
+        case IROpcode::CmpLT:
+            opStr = "cmp lt";
+            break;
+        case IROpcode::CmpLE:
+            opStr = "cmp le";
+            break;
+        case IROpcode::CmpGT:
+            opStr = "cmp gt";
+            break;
+        case IROpcode::CmpGE:
+            opStr = "cmp ge";
+            break;
+        default:
+            opStr = "<unknown>";
+            break;
     }
 
     ss << opStr << " " << operands_[0]->toString() << ", " << operands_[1]->toString();
@@ -82,9 +117,15 @@ std::string UnaryInstruction::toString() const {
 
     std::string opStr;
     switch (opcode_) {
-        case IROpcode::Neg: opStr = "neg"; break;
-        case IROpcode::Not: opStr = "not"; break;
-        default: opStr = "<unknown>"; break;
+        case IROpcode::Neg:
+            opStr = "neg";
+            break;
+        case IROpcode::Not:
+            opStr = "not";
+            break;
+        default:
+            opStr = "<unknown>";
+            break;
     }
 
     ss << opStr << " " << operands_[0]->toString();
@@ -109,8 +150,8 @@ std::string BranchInstruction::toString() const {
     std::stringstream ss;
 
     if (opcode_ == IROpcode::BrCond) {
-        ss << "br " << operands_[0]->toString() << ", "
-           << operands_[1]->toString() << ", " << operands_[2]->toString();
+        ss << "br " << operands_[0]->toString() << ", " << operands_[1]->toString() << ", "
+           << operands_[2]->toString();
     } else {
         ss << "br " << operands_[0]->toString();
     }
@@ -258,65 +299,55 @@ std::shared_ptr<Parameter> IRBuilder::createParameter(int index, const TypeInfo&
     return std::make_shared<Parameter>(index, type);
 }
 
-std::unique_ptr<BinaryInstruction> IRBuilder::createBinary(
-    IROpcode opcode,
-    std::shared_ptr<IROperand> left,
-    std::shared_ptr<IROperand> right,
-    const TypeInfo& resultType) {
-
-    auto inst = std::make_unique<BinaryInstruction>(opcode, left, right, resultType);
+std::unique_ptr<BinaryInstruction> IRBuilder::createBinary(IROpcode opcode,
+                                                           std::shared_ptr<IROperand> left,
+                                                           std::shared_ptr<IROperand> right,
+                                                           const TypeInfo& resultType) {
+    auto inst =
+        std::make_unique<BinaryInstruction>(opcode, std::move(left), std::move(right), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
 
-std::unique_ptr<UnaryInstruction> IRBuilder::createUnary(
-    IROpcode opcode,
-    std::shared_ptr<IROperand> operand,
-    const TypeInfo& resultType) {
-
-    auto inst = std::make_unique<UnaryInstruction>(opcode, operand, resultType);
+std::unique_ptr<UnaryInstruction> IRBuilder::createUnary(IROpcode opcode,
+                                                         std::shared_ptr<IROperand> operand,
+                                                         const TypeInfo& resultType) {
+    auto inst = std::make_unique<UnaryInstruction>(opcode, std::move(operand), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
 
-std::unique_ptr<LoadInstruction> IRBuilder::createLoad(
-    std::shared_ptr<IROperand> address,
-    const TypeInfo& resultType) {
-
-    auto inst = std::make_unique<LoadInstruction>(address, resultType);
+std::unique_ptr<LoadInstruction> IRBuilder::createLoad(std::shared_ptr<IROperand> address,
+                                                       const TypeInfo& resultType) {
+    auto inst = std::make_unique<LoadInstruction>(std::move(address), resultType);
     inst->setResult(createRegister(resultType));
     return inst;
 }
 
-std::unique_ptr<StoreInstruction> IRBuilder::createStore(
-    std::shared_ptr<IROperand> value,
-    std::shared_ptr<IROperand> address) {
-
-    return std::make_unique<StoreInstruction>(value, address);
+std::unique_ptr<StoreInstruction> IRBuilder::createStore(std::shared_ptr<IROperand> value,
+                                                         std::shared_ptr<IROperand> address) {
+    return std::make_unique<StoreInstruction>(std::move(value), std::move(address));
 }
 
 std::unique_ptr<BranchInstruction> IRBuilder::createBranch(std::shared_ptr<Label> target) {
-    return std::make_unique<BranchInstruction>(target);
+    return std::make_unique<BranchInstruction>(std::move(target));
 }
 
 std::unique_ptr<BranchInstruction> IRBuilder::createConditionalBranch(
-    std::shared_ptr<IROperand> condition,
-    std::shared_ptr<Label> trueLabel,
+    std::shared_ptr<IROperand> condition, std::shared_ptr<Label> trueLabel,
     std::shared_ptr<Label> falseLabel) {
-
-    return std::make_unique<BranchInstruction>(condition, trueLabel, falseLabel);
+    return std::make_unique<BranchInstruction>(std::move(condition), std::move(trueLabel),
+                                               std::move(falseLabel));
 }
 
 std::unique_ptr<ReturnInstruction> IRBuilder::createReturn(std::shared_ptr<IROperand> value) {
-    return std::make_unique<ReturnInstruction>(value);
+    return std::make_unique<ReturnInstruction>(std::move(value));
 }
 
 std::unique_ptr<CallInstruction> IRBuilder::createCall(
-    std::shared_ptr<IROperand> function,
-    const std::vector<std::shared_ptr<IROperand>>& args,
+    std::shared_ptr<IROperand> function, const std::vector<std::shared_ptr<IROperand>>& args,
     const TypeInfo& resultType) {
-
-    auto inst = std::make_unique<CallInstruction>(function, args, resultType);
+    auto inst = std::make_unique<CallInstruction>(std::move(function), args, resultType);
     if (resultType.type != IRType::Void) {
         inst->setResult(createRegister(resultType));
     }
@@ -327,24 +358,19 @@ std::unique_ptr<BasicBlock> IRBuilder::createBasicBlock(const std::string& name)
     return std::make_unique<BasicBlock>(name);
 }
 
-std::unique_ptr<IRFunction> IRBuilder::createFunction(
-    const std::string& name,
-    const TypeInfo& returnType,
-    const std::vector<TypeInfo>& paramTypes) {
-
+std::unique_ptr<IRFunction> IRBuilder::createFunction(const std::string& name,
+                                                      const TypeInfo& returnType,
+                                                      const std::vector<TypeInfo>& paramTypes) {
     return std::make_unique<IRFunction>(name, returnType, paramTypes);
 }
 
 std::unique_ptr<IRGlobalVariable> IRBuilder::createGlobalVariable(
-    const std::string& name,
-    const TypeInfo& type,
-    std::shared_ptr<IROperand> initializer) {
-
-    return std::make_unique<IRGlobalVariable>(name, type, initializer);
+    const std::string& name, const TypeInfo& type, std::shared_ptr<IROperand> initializer) {
+    return std::make_unique<IRGlobalVariable>(name, type, std::move(initializer));
 }
 
 std::unique_ptr<IRModule> IRBuilder::createModule(const std::string& name) {
     return std::make_unique<IRModule>(name);
 }
 
-} // namespace cpp20::compiler::ir
+}  // namespace cpp20::compiler::ir

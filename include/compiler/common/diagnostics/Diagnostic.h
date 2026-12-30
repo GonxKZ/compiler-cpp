@@ -15,26 +15,26 @@ namespace cpp20::compiler::diagnostics {
  * @brief Nivel de severidad de un diagnóstico
  */
 enum class DiagnosticLevel {
-    Note,       // Información adicional, no es un error
-    Warning,    // Advertencia, no impide compilación
-    Error,      // Error que impide compilación
-    Fatal       // Error fatal que detiene el compilador
+    Note,     // Información adicional, no es un error
+    Warning,  // Advertencia, no impide compilación
+    Error,    // Error que impide compilación
+    Fatal     // Error fatal que detiene el compilador
 };
 
 /**
  * @brief Categoría del diagnóstico para organización y filtrado
  */
 enum class DiagnosticCategory {
-    Lexical,        // Errores del lexer/preprocesador
-    Syntactic,      // Errores de sintaxis
-    Semantic,       // Errores semánticos
-    Template,       // Errores relacionados con plantillas
-    Constexpr,      // Errores de evaluación constexpr
+    Lexical,       // Errores del lexer/preprocesador
+    Syntactic,     // Errores de sintaxis
+    Semantic,      // Errores semánticos
+    Template,      // Errores relacionados con plantillas
+    Constexpr,     // Errores de evaluación constexpr
     Link,          // Errores de linking
-    Optimization,   // Advertencias de optimización
-    Deprecated,     // Uso de features deprecated
-    Performance,    // Sugerencias de performance
-    Portability     // Problemas de portabilidad
+    Optimization,  // Advertencias de optimización
+    Deprecated,    // Uso de features deprecated
+    Performance,   // Sugerencias de performance
+    Portability    // Problemas de portabilidad
 };
 
 /**
@@ -94,15 +94,7 @@ enum class DiagnosticCode {
  */
 class DiagnosticArgument {
 public:
-    enum class Type {
-        String,
-        Integer,
-        Unsigned,
-        Location,
-        Range,
-        Type,
-        Symbol
-    };
+    enum class Type { String, Integer, Unsigned, Location, Range, Type, Symbol };
 
     DiagnosticArgument(std::string value) : type_(Type::String), stringValue_(std::move(value)) {}
     DiagnosticArgument(int64_t value) : type_(Type::Integer), intValue_(value) {}
@@ -136,12 +128,8 @@ private:
  */
 class Diagnostic {
 public:
-    Diagnostic(
-        DiagnosticLevel level,
-        DiagnosticCode code,
-        SourceLocation location,
-        std::string message
-    );
+    Diagnostic(DiagnosticLevel level, DiagnosticCode code, SourceLocation location,
+               std::string message);
 
     // Getters
     DiagnosticLevel level() const { return level_; }
@@ -151,22 +139,16 @@ public:
     const std::vector<DiagnosticArgument>& arguments() const { return arguments_; }
 
     // Agregar argumentos
-    void addArgument(DiagnosticArgument arg) {
-        arguments_.push_back(std::move(arg));
-    }
+    void addArgument(DiagnosticArgument arg) { arguments_.push_back(std::move(arg)); }
 
     // Utilidades
     bool isError() const {
         return level_ == DiagnosticLevel::Error || level_ == DiagnosticLevel::Fatal;
     }
 
-    bool isWarning() const {
-        return level_ == DiagnosticLevel::Warning;
-    }
+    bool isWarning() const { return level_ == DiagnosticLevel::Warning; }
 
-    bool isNote() const {
-        return level_ == DiagnosticLevel::Note;
-    }
+    bool isNote() const { return level_ == DiagnosticLevel::Note; }
 
     std::string formatMessage() const;
     DiagnosticCategory category() const;
@@ -191,9 +173,9 @@ private:
 class FixItHint {
 public:
     enum class Action {
-        Insert,    // Insertar texto
-        Remove,    // Remover texto
-        Replace    // Reemplazar texto
+        Insert,  // Insertar texto
+        Remove,  // Remover texto
+        Replace  // Reemplazar texto
     };
 
     FixItHint(Action action, SourceRange range, std::string text = "")
@@ -209,4 +191,4 @@ private:
     std::string text_;
 };
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

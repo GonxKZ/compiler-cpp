@@ -1,0 +1,240 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 publishes that version. Anything else is a rehearsal: it
+# does the same except for signing and publishing, and it never creates a tag. A pull
+# request that changes this file or the version rehearses the version that it leaves.
+# "Run workflow", or gh workflow run release.yml -f tag=v0.2.0, rehearses a tag.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [.github/workflows/release.yml, .github/licenses/**, CMakeLists.txt]
+  # Nothing else builds the program with musl, which can also change on its own.
+  schedule:
+    - cron: "11 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to rehearse. If empty, the one of the version in CMakeLists.txt
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The default is bash too, but a step would go on when what fails comes before a pipe.
+defaults:
+  run:
+    shell: bash
+
+env:
+  # A version is not published with tests that have been skipped.
+  CPP20_COMPILER_REQUIRE_TOOLS: "ON"
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Each commit that main has been at has passed the checks. The ones that a pull request
+      # had on the way, which main also contains, may have not.
+      - name: Main has been at the commit of the tag
+        if: github.event_name == 'push'
+        run: |
+          commit=$(git rev-parse HEAD)
+          if ! git rev-list --first-parent origin/main | grep --line-regexp "$commit"; then
+            echo "::error::Main has never been at $commit, the commit of $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - name: The tag is the version of CMake
+        id: version
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          cmake --preset release -D CPP20_COMPILER_BUILD_TESTS=OFF
+          version=$(sed --quiet 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/release/CMakeCache.txt)
+          test -n "$version"
+          if [[ "${TAG:-v$version}" != "v$version" ]]; then
+            echo "::error::The tag is $TAG and the version in CMakeLists.txt is $version"
+            exit 1
+          fi
+          echo "version=$version" | tee --append "$GITHUB_OUTPUT"
+
+  linux:
+    name: Package for Linux
+    needs: version
+    runs-on: ubuntu-26.04
+    # The program has its libraries inside, because those of another system can be older. The
+    # ones of the runner need a processor with AVX2, and glibc is under the LGPL, which asks
+    # for more than a notice. The ones of Alpine run on any x64, and its libc is musl.
+    container: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+    timeout-minutes: 10
+    env:
+      CXX: g++
+      PACKAGE: cpp20-compiler-${{ needs.version.outputs.version }}-linux-x64
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      # First, because the image does not even have the shell of the other steps. The tests can
+      # ask for the tools of LLVM.
+      - name: Install what the runner has and Alpine does not
+        shell: sh
+        run: |
+          apk add --no-cache bash clang21 cmake g++ git lld21 llvm21 ninja-is-really-ninja \
+            python3 qemu-x86_64
+          echo /usr/lib/llvm21/bin >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          cmake --preset release -D CMAKE_EXE_LINKER_FLAGS='-static-pie -Wl,-Map=%'
+          cmake --build --preset release
+          ctest --preset release
+      # What has to go with the program depends on the license of what is inside: musl asks for
+      # its notice, and the libraries of GCC for nothing. The map says what the linker has used.
+      - name: Only libraries whose license is known are inside
+        run: |
+          inside=$(sed -nE 's|^/.*/(.+\.a)\(.*|\1|p' build/release/bin/cpp20-compiler.map | sort -u | xargs)
+          if [[ "$inside" != "libc.a libgcc.a libgcc_eh.a libstdc++.a" ]]; then
+            echo "::error::Look at what the license of each library asks for: $inside"
+            exit 1
+          fi
+      # With another version of musl, cp fails until the notice of that version is added.
+      - name: Package
+        run: |
+          cmake --install build/release --prefix "$PACKAGE"
+          musl=$(apk info -ve musl)
+          cp ".github/licenses/${musl%-r*}.txt" "$PACKAGE/share/doc/cpp20-compiler/LICENSE.musl"
+          cmake -E tar czf "$PACKAGE.tar.gz" "$PACKAGE"
+      # chroot leaves it without anything that is not in the package, and qemu64 is a processor
+      # without SSE4 or AVX.
+      - name: The packaged program runs on its own and on any processor
+        run: |
+          mkdir unpacked
+          tar -xzf "$PACKAGE.tar.gz" -C unpacked
+          cd "unpacked/$PACKAGE"
+          chroot . /bin/cpp20-compiler --version | grep -F "$VERSION"
+          qemu-x86_64 -cpu qemu64 bin/cpp20-compiler --version | grep -F "$VERSION"
+          ls -l share/doc/cpp20-compiler/LICENSE.musl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-linux
+          path: ${{ env.PACKAGE }}.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Package for Windows
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      CXX: cl
+      PACKAGE: cpp20-compiler-${{ needs.version.outputs.version }}-windows-x64
+      POWERSHELL_TELEMETRY_OPTOUT: 1
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # MultiThreaded puts the libraries of Visual C++ inside: otherwise, whoever does not
+      # have them installed could not run it. It has to be a single step, see ci.yml.
+      - name: Build, test, package and run what is packaged
+        shell: pwsh
+        run: |
+          $vs = vswhere -latest -property installationPath
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset release -D CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build --preset release
+          ctest --preset release
+
+          cmake --install build/release --prefix $env:PACKAGE
+          cmake -E tar cf "$env:PACKAGE.zip" --format=zip $env:PACKAGE
+
+          Expand-Archive "$env:PACKAGE.zip" unpacked
+          $program = "unpacked\$env:PACKAGE\bin\cpp20-compiler.exe"
+          $output = & $program --version
+          if ("$output" -notlike "*$env:VERSION*") { throw "Unexpected version: $output" }
+          $dlls = dumpbin /nologo /dependents $program | Select-String -Raw '\.dll$'
+          if ("$dlls".Trim() -ne 'KERNEL32.dll') { throw "It does not run on its own: $dlls" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-windows
+          path: ${{ env.PACKAGE }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Hashes and notes
+    needs: [version, linux, windows]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: release
+      - name: Write SHA256SUMS and check it
+        working-directory: release
+        run: |
+          sha256sum -- *.tar.gz *.zip | tee SHA256SUMS
+          sha256sum --check SHA256SUMS
+      # A version is only published with its own section. A rehearsal can come before it is
+      # written, and then it takes what is waiting in Unreleased. In both cases it needs some
+      # text: headings on their own are not enough.
+      - name: Take the notes from CHANGELOG.md
+        run: |
+          section=$VERSION
+          if [[ "$GITHUB_EVENT_NAME" != push ]] && ! grep --quiet "^## \[$VERSION\]" CHANGELOG.md; then
+            section=Unreleased
+          fi
+          sed --quiet "/^## \[$section\]/,/^## \[/{//!p}" CHANGELOG.md | tee release/notes.md
+          grep --quiet '^[^#[:space:]]' release/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  publish:
+    name: Sign and publish
+    if: github.event_name == 'push'
+    needs: release
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # to create the release
+      id-token: write # to sign as this workflow
+      attestations: write # to keep the signature
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Check the hashes
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: SHA256SUMS
+      - name: Publish
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TELEMETRY: 0
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md -- *.tar.gz *.zip SHA256SUMS

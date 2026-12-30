@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -43,6 +44,7 @@ struct Outcome {
 Outcome runDriver(std::vector<std::string> args) {
     args.insert(args.begin(), "cpp20-compiler");
     std::vector<char*> argv;
+    argv.reserve(args.size());
     for (std::string& arg : args) {
         argv.push_back(arg.data());
     }
@@ -137,8 +139,7 @@ TEST(DriverTest, ExplainsEachUsageErrorOnce) {
     // Each one names the next one twice, so nine files are read 511 times.
     write("doble0.rsp", "");
     for (int i = 1; i < 9; ++i) {
-        const std::string next = "@doble" + std::to_string(i - 1) + ".rsp";
-        write("doble" + std::to_string(i) + ".rsp", next + ' ' + next);
+        write(std::format("doble{}.rsp", i), std::format("@doble{0}.rsp @doble{0}.rsp", i - 1));
     }
 
     const std::vector<std::pair<std::vector<std::string>, std::string>> cases{

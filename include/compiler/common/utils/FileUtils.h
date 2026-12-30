@@ -26,4 +26,4 @@ void writeFile(const std::string& path, const std::string& content);
 // Directory listing
 std::vector<std::string> listFiles(const std::string& directory, const std::string& extension = "");
 
-} // namespace cpp20::compiler::common::utils
+}  // namespace cpp20::compiler::common::utils

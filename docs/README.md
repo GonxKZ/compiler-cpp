@@ -1,6 +1,6 @@
 # Documentación
 
-Para construir el compilador, empieza por el [README](../README.md).
+Para construir el compilador, empieza por el [README](../README.md). Para cambiarlo, sigue por [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 - [Qué admite el compilador y qué no](alcance.md): lo que entra en cada versión, lo que queda fuera y cómo se recupera el código retirado.
 - [ADR 0001: un subconjunto declarado de C++20](decisiones/0001-un-subconjunto-declarado.md).

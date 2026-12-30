@@ -35,8 +35,8 @@ void DiagnosticEngine::emit(const Diagnostic& diagnostic) {
     processDiagnostic(diagnostic);
 }
 
-void DiagnosticEngine::emit(DiagnosticLevel level, DiagnosticCode code,
-                           SourceLocation location, std::string message) {
+void DiagnosticEngine::emit(DiagnosticLevel level, DiagnosticCode code, SourceLocation location,
+                            std::string message) {
     Diagnostic diagnostic(level, code, location, std::move(message));
     emit(diagnostic);
 }
@@ -176,13 +176,12 @@ bool DiagnosticEngine::shouldEmit(const Diagnostic& diagnostic) const {
 
 // StreamConsumer implementation
 StreamConsumer::StreamConsumer(std::ostream& stream, bool useColors)
-    : stream_(stream), useColors_(useColors) {
-}
+    : stream_(stream), useColors_(useColors) {}
 
 bool StreamConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
     // Format the diagnostic (simple implementation for now)
-    std::string formatted = "[" + std::to_string(static_cast<int>(diagnostic.code())) + "] " +
-                           diagnostic.message();
+    std::string formatted =
+        "[" + std::to_string(static_cast<int>(diagnostic.code())) + "] " + diagnostic.message();
 
     // Apply colors if enabled
     if (useColors_) {
@@ -200,7 +199,7 @@ bool StreamConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
         }
     }
 
-    stream_ << formatted << std::endl;
+    stream_ << formatted << '\n';
     return true;
 }
 
@@ -209,13 +208,17 @@ void StreamConsumer::finish() {
 }
 
 std::string StreamConsumer::formatWithColor(const std::string& text,
-                                           const std::string& color) const {
+                                            const std::string& color) const {
     // Basic ANSI color codes (simplified)
     std::string colorCode;
-    if (color == "red") colorCode = "\033[31m";
-    else if (color == "yellow") colorCode = "\033[33m";
-    else if (color == "cyan") colorCode = "\033[36m";
-    else return text;
+    if (color == "red")
+        colorCode = "\033[31m";
+    else if (color == "yellow")
+        colorCode = "\033[33m";
+    else if (color == "cyan")
+        colorCode = "\033[36m";
+    else
+        return text;
 
     return colorCode + text + "\033[0m";
 }
@@ -226,4 +229,4 @@ bool MemoryConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
     return true;
 }
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

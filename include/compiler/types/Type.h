@@ -11,20 +11,15 @@ namespace cpp20::compiler::types {
  * @brief Categorías de valor de C++
  */
 enum class ValueCategory {
-    LValue,     // l-value
-    XValue,     // x-value (expiring value)
-    PRValue     // pr-value (pure r-value)
+    LValue,  // l-value
+    XValue,  // x-value (expiring value)
+    PRValue  // pr-value (pure r-value)
 };
 
 /**
  * @brief Calificadores de tipo CV
  */
-enum class CVQualifier {
-    None = 0,
-    Const = 1,
-    Volatile = 2,
-    ConstVolatile = Const | Volatile
-};
+enum class CVQualifier { None = 0, Const = 1, Volatile = 2, ConstVolatile = Const | Volatile };
 
 /**
  * @brief Clase base para todos los tipos del sistema de tipos
@@ -52,7 +47,9 @@ public:
     Kind kind() const { return kind_; }
     CVQualifier cv() const { return cv_; }
     bool isConst() const { return static_cast<int>(cv_) & static_cast<int>(CVQualifier::Const); }
-    bool isVolatile() const { return static_cast<int>(cv_) & static_cast<int>(CVQualifier::Volatile); }
+    bool isVolatile() const {
+        return static_cast<int>(cv_) & static_cast<int>(CVQualifier::Volatile);
+    }
 
     // Utilidades
     virtual std::string toString() const = 0;
@@ -93,4 +90,4 @@ struct FunctionInfo {
     bool isRefQualified = false;
 };
 
-} // namespace cpp20::compiler::types
+}  // namespace cpp20::compiler::types

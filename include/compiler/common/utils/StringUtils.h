@@ -1,8 +1,8 @@
 #pragma once
 
+#include <sstream>
 #include <string>
 #include <vector>
-#include <sstream>
 
 namespace cpp20::compiler::common::utils {
 
@@ -30,4 +30,4 @@ std::string join(const std::vector<std::string>& parts, const std::string& separ
 // String replacement
 std::string replace(const std::string& str, const std::string& from, const std::string& to);
 
-} // namespace cpp20::compiler::common::utils
+}  // namespace cpp20::compiler::common::utils

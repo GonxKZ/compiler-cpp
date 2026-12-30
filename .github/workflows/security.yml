@@ -20,7 +20,7 @@ jobs:
   # Each step runs although another one fails, to see everything that there is to fix.
   checks:
     name: Secrets, workflows and dependencies
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,10 +41,13 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pipx run zizmor==1.33.1 .github
-      # GoogleTest is the only dependency. The scanner recognizes a library by its files,
-      # when they are in a folder called third_party, and fails if it recognizes none.
-      - name: Look for advisories of GoogleTest
+        run: |
+          pipx install uv==0.14.0
+          uv run --project tools --locked zizmor .github
+      # GoogleTest is the only library, and tools/uv.lock lists the programs that check the
+      # code. The scanner recognizes a library by its files, when they are in a folder
+      # called third_party, and fails if it recognizes none.
+      - name: Look for advisories of GoogleTest and of the Python tools
         if: ${{ !cancelled() }}
         env:
           OSV_SCANNER: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
@@ -53,6 +56,35 @@ jobs:
           mkdir --parents "$RUNNER_TEMP/code/third_party"
           mv build/dev/_deps/googletest-src "$RUNNER_TEMP/code/third_party/googletest"
           docker run --rm --volume "$RUNNER_TEMP/code:/code:ro" "$OSV_SCANNER" scan source --recursive /code
+          docker run --rm --volume "$PWD/tools:/tools:ro" "$OSV_SCANNER" scan source --lockfile /tools/uv.lock
+      # Trivy gives the severity LOW to the licenses that only ask to be named, such as MIT
+      # and BSD. Any other one, or none at all, needs a person to look at it.
+      - name: Check the license of GoogleTest
+        if: ${{ !cancelled() }}
+        env:
+          TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          docker run --rm --volume "$RUNNER_TEMP/code:/code:ro" "$TRIVY" filesystem --quiet \
+            --disable-telemetry --scanners license --license-full --format json /code > licenses.json
+          jq --raw-output '.Results[].Licenses[]? | "\(.Severity) \(.Name)"' licenses.json | sort | uniq --count
+          jq --exit-status '[.Results[].Licenses[]?.Severity] | length > 0 and all(. == "LOW")' licenses.json
+
+  # Compares with main the actions and the Python packages that a pull request brings.
+  review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          # They only ask to be named. A package with any other needs a person to look at it.
+          allow-licenses: Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, PSF-2.0, Python-2.0.1
 
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -62,7 +94,7 @@ jobs:
         include:
           - { language: c-cpp, build-mode: manual }
           - { language: actions, build-mode: none }
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -71,6 +103,8 @@ jobs:
       # In a pull request it would only report the lines that change, and the rest would
       # fail in main, after merging.
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: false
+      # It would try to save time by not compiling, and warn in each run that it cannot.
+      CODEQL_OVERLAY_DATABASE_MODE: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -32,7 +32,7 @@ SourceFile::SourceFile(uint32_t fileId, std::filesystem::path filePath, std::str
         if (rawContent[i] == '\r') {
             // Convertir \r\n a \n, o \r solo a \n
             if (i + 1 < rawContent.size() && rawContent[i + 1] == '\n') {
-                ++i; // Saltar el \n después de \r
+                ++i;  // Saltar el \n después de \r
             }
             result += '\n';
         } else {
@@ -61,7 +61,7 @@ SourceFile::SourceFile(uint32_t fileId, std::filesystem::path filePath, std::str
 
 std::vector<uint32_t> SourceFile::computeLineOffsets(const std::string& content) {
     std::vector<uint32_t> offsets;
-    offsets.push_back(0); // Primera línea comienza en offset 0
+    offsets.push_back(0);  // Primera línea comienza en offset 0
 
     for (size_t i = 0; i < content.size(); ++i) {
         if (content[i] == '\n') {
@@ -102,11 +102,13 @@ std::string SourceFile::getLine(uint32_t lineNumber) const {
     }
 
     uint32_t start = lineOffsets[lineNumber - 1];
-    uint32_t end = (lineNumber < lineOffsets.size()) ?
-                   lineOffsets[lineNumber] : static_cast<uint32_t>(normalizedContent.size());
+    uint32_t end = (lineNumber < lineOffsets.size())
+                       ? lineOffsets[lineNumber]
+                       : static_cast<uint32_t>(normalizedContent.size());
 
     // Remover caracteres de nueva línea al final
-    while (end > start && (normalizedContent[end - 1] == '\n' || normalizedContent[end - 1] == '\r')) {
+    while (end > start &&
+           (normalizedContent[end - 1] == '\n' || normalizedContent[end - 1] == '\r')) {
         --end;
     }
 
@@ -159,10 +161,8 @@ void IncludeSearchPath::clearPaths() {
     userPaths_.clear();
 }
 
-std::optional<std::filesystem::path> IncludeSearchPath::findInclude(
-    const std::string& includeName,
-    bool isSystemInclude) const {
-
+std::optional<std::filesystem::path> IncludeSearchPath::findInclude(const std::string& includeName,
+                                                                    bool isSystemInclude) const {
     const auto& searchPaths = isSystemInclude ? systemPaths_ : userPaths_;
 
     for (const auto& basePath : searchPaths) {
@@ -192,9 +192,8 @@ SourceManager::~SourceManager() = default;
 
 // === CARGA DE ARCHIVOS ===
 
-uint32_t SourceManager::loadFile(const std::filesystem::path& path,
-                                const std::string& displayName,
-                                bool isHeaderUnit) {
+uint32_t SourceManager::loadFile(const std::filesystem::path& path, const std::string& displayName,
+                                 bool isHeaderUnit) {
     // Verificar si ya está cargado
     auto it = pathToId_.find(path);
     if (it != pathToId_.end()) {
@@ -207,7 +206,7 @@ uint32_t SourceManager::loadFile(const std::filesystem::path& path,
     std::filesystem::file_time_type lastModified;
 
     if (!loadFileContent(path, rawContent, encoding, lastModified)) {
-        return 0; // ID de archivo inválido
+        return 0;  // ID de archivo inválido
     }
 
     // Crear archivo fuente
@@ -226,15 +225,11 @@ uint32_t SourceManager::loadFile(const std::filesystem::path& path,
     return fileId;
 }
 
-uint32_t SourceManager::createVirtualFile(std::string content,
-                                         const std::string& displayName) {
+uint32_t SourceManager::createVirtualFile(std::string content, const std::string& displayName) {
     uint32_t fileId = assignFileId();
-    auto sourceFile = std::make_unique<SourceFile>(
-        fileId,
-        std::filesystem::path("<virtual>/" + displayName),
-        std::move(content),
-        Encoding::UTF8
-    );
+    auto sourceFile =
+        std::make_unique<SourceFile>(fileId, std::filesystem::path("<virtual>/" + displayName),
+                                     std::move(content), Encoding::UTF8);
     sourceFile->displayName = displayName;
     sourceFile->isPreprocessed = true;
 
@@ -251,8 +246,8 @@ void SourceManager::preloadHeaders(const std::vector<std::filesystem::path>& pat
 // === GESTIÓN DE INCLUDES ===
 
 uint32_t SourceManager::findAndLoadInclude(const std::string& includeName,
-                                          [[maybe_unused]] uint32_t currentFileId,
-                                          bool isSystemInclude) {
+                                           [[maybe_unused]] uint32_t currentFileId,
+                                           bool isSystemInclude) {
     // Verificar caché primero
     auto cacheIt = includeCache_.find(includeName);
     if (cacheIt != includeCache_.end()) {
@@ -268,7 +263,7 @@ uint32_t SourceManager::findAndLoadInclude(const std::string& includeName,
     // Buscar el archivo usando las rutas configuradas
     auto resolvedPath = includeSearchPath_.findInclude(includeName, isSystemInclude);
     if (!resolvedPath) {
-        return 0; // No encontrado
+        return 0;  // No encontrado
     }
 
     // Cargar el archivo encontrado
@@ -351,16 +346,16 @@ std::string SourceManager::getLine(const SourceLocation& location) const {
     return file->getLine(location.line());
 }
 
-std::string SourceManager::getContextLines(const SourceLocation& location,
-                                          int beforeLines,
-                                          int afterLines) const {
+std::string SourceManager::getContextLines(const SourceLocation& location, int beforeLines,
+                                           int afterLines) const {
     const SourceFile* file = getFileForLocation(location);
     if (!file) {
         return "";
     }
 
     uint32_t startLine = std::max(1u, location.line() - static_cast<uint32_t>(beforeLines));
-    uint32_t endLine = std::min(file->lineCount(), location.line() + static_cast<uint32_t>(afterLines));
+    uint32_t endLine =
+        std::min(file->lineCount(), location.line() + static_cast<uint32_t>(afterLines));
 
     std::stringstream result;
     for (uint32_t line = startLine; line <= endLine; ++line) {
@@ -376,7 +371,8 @@ std::string SourceManager::getContextLines(const SourceLocation& location,
 
 // === SOPORTE PARA PREPROCESADOR ===
 
-void SourceManager::registerMacroExpansion(const SourceLocation& location, const std::string& expansion) {
+void SourceManager::registerMacroExpansion(const SourceLocation& location,
+                                           const std::string& expansion) {
     SourceFile* file = const_cast<SourceFile*>(getFileForLocation(location));
     if (file) {
         uint32_t offset = file->offsetForLocation(location);
@@ -385,7 +381,7 @@ void SourceManager::registerMacroExpansion(const SourceLocation& location, const
 }
 
 void SourceManager::registerLineMapping(const SourceLocation& currentLocation,
-                                      const SourceLocation& originalLocation) {
+                                        const SourceLocation& originalLocation) {
     SourceFile* file = const_cast<SourceFile*>(getFileForLocation(currentLocation));
     if (file) {
         uint32_t offset = file->offsetForLocation(currentLocation);
@@ -426,9 +422,7 @@ void SourceManager::clearCache() {
     cacheMisses_ = 0;
 }
 
-void SourceManager::clearIncludeCache() {
-    includeCache_.clear();
-}
+void SourceManager::clearIncludeCache() { includeCache_.clear(); }
 
 void SourceManager::preloadFiles(const std::vector<std::filesystem::path>& paths) {
     for (const auto& path : paths) {
@@ -469,11 +463,13 @@ Encoding SourceManager::detectEncoding(const std::string& content) const {
 
     if (content.size() >= 4) {
         // UTF-32 BE BOM
-        if (content[0] == '\x00' && content[1] == '\x00' && content[2] == '\xFE' && content[3] == '\xFF') {
+        if (content[0] == '\x00' && content[1] == '\x00' && content[2] == '\xFE' &&
+            content[3] == '\xFF') {
             return Encoding::UTF32_BE;
         }
         // UTF-32 LE BOM
-        if (content[0] == '\xFF' && content[1] == '\xFE' && content[2] == '\x00' && content[3] == '\x00') {
+        if (content[0] == '\xFF' && content[1] == '\xFE' && content[2] == '\x00' &&
+            content[3] == '\x00') {
             return Encoding::UTF32_LE;
         }
     }
@@ -490,7 +486,7 @@ std::string SourceManager::normalizeLineEndings(const std::string& content) cons
         if (content[i] == '\r') {
             // Convertir \r\n a \n, o \r solo a \n
             if (i + 1 < content.size() && content[i + 1] == '\n') {
-                ++i; // Saltar el \n después de \r
+                ++i;  // Saltar el \n después de \r
             }
             result += '\n';
         } else {
@@ -503,15 +499,11 @@ std::string SourceManager::normalizeLineEndings(const std::string& content) cons
 
 // === MÉTODOS INTERNOS ===
 
-uint32_t SourceManager::assignFileId() {
-    return nextFileId_++;
-}
+uint32_t SourceManager::assignFileId() { return nextFileId_++; }
 
-
-bool SourceManager::loadFileContent(const std::filesystem::path& path,
-                                   std::string& content,
-                                   Encoding& encoding,
-                                   std::filesystem::file_time_type& lastModified) const {
+bool SourceManager::loadFileContent(const std::filesystem::path& path, std::string& content,
+                                    Encoding& encoding,
+                                    std::filesystem::file_time_type& lastModified) const {
     try {
         // Leer archivo en modo binario
         std::ifstream file(path, std::ios::binary | std::ios::ate);
@@ -527,14 +519,8 @@ bool SourceManager::loadFileContent(const std::filesystem::path& path,
             return false;
         }
 
-        // Detectar encoding
+        // El texto se queda como está en el archivo, sin convertirlo a UTF-8
         encoding = detectEncoding(content);
-
-        // Decodificar si es necesario
-        if (encoding != Encoding::UTF8 && encoding != Encoding::ASCII) {
-            content = decodeContent(content, encoding);
-            encoding = Encoding::UTF8; // Después de decodificar es UTF-8
-        }
 
         // Obtener timestamp de modificación
         lastModified = std::filesystem::last_write_time(path);
@@ -562,31 +548,6 @@ std::string SourceManager::readFileToString(const std::filesystem::path& path) c
     return content;
 }
 
-std::string SourceManager::decodeContent(const std::string& rawContent, Encoding encoding) const {
-    // Implementación simplificada - en un compilador real necesitaríamos
-    // una biblioteca de codificación completa como ICU
-    switch (encoding) {
-        case Encoding::UTF8:
-        case Encoding::ASCII:
-        case Encoding::UNKNOWN:
-            // Ya están en UTF-8 o formato compatible
-            return rawContent;
-        case Encoding::UTF16_LE:
-        case Encoding::UTF16_BE:
-            // TODO: Implementar conversión UTF-16 a UTF-8
-            return rawContent;
-        case Encoding::UTF32_LE:
-        case Encoding::UTF32_BE:
-            // TODO: Implementar conversión UTF-32 a UTF-8
-            return rawContent;
-        case Encoding::LATIN1:
-            // TODO: Implementar conversión Latin1 a UTF-8
-            return rawContent;
-        default:
-            return rawContent;
-    }
-}
-
 std::string SourceManager::computeContentHash(const std::string& content) const {
     // Implementación simple de hash - en producción usaríamos un hash criptográfico
     size_t hash = 0;
@@ -596,7 +557,8 @@ std::string SourceManager::computeContentHash(const std::string& content) const 
     return std::to_string(hash);
 }
 
-bool SourceManager::isCacheValid(const std::filesystem::path& path, const IncludeCacheEntry& entry) const {
+bool SourceManager::isCacheValid(const std::filesystem::path& path,
+                                 const IncludeCacheEntry& entry) const {
     try {
         auto currentTime = std::filesystem::last_write_time(path);
         return currentTime <= entry.lastModified;
@@ -606,8 +568,7 @@ bool SourceManager::isCacheValid(const std::filesystem::path& path, const Includ
 }
 
 void SourceManager::updateIncludeCache(const std::string& includeName,
-                                      const std::filesystem::path& resolvedPath,
-                                      uint32_t fileId) {
+                                       const std::filesystem::path& resolvedPath, uint32_t fileId) {
     IncludeCacheEntry entry;
     entry.resolvedPath = resolvedPath;
     entry.fileId = fileId;
@@ -626,4 +587,4 @@ void SourceManager::updateIncludeCache(const std::string& includeName,
     includeCache_[includeName] = entry;
 }
 
-} // namespace cpp20::compiler::diagnostics
+}  // namespace cpp20::compiler::diagnostics

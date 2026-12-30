@@ -1,0 +1,29 @@
+# clang-tidy reads this file on its own. The CI accepts no warning in what is built;
+# CONTRIBUTING.md says how to run the same check.
+#
+# What is left out, and why:
+#   bugprone-easily-swappable-parameters: any function that takes two numbers.
+#   misc-const-correctness: a const in every local variable that does not change.
+#   misc-include-cleaner: rejects the headers that GoogleTest and GoogleMock re-export.
+#   misc-no-recursion: walking a tree is recursion, and a compiler does little else.
+#   misc-non-private-member-variables-in-classes: structs that only group data.
+#   performance-enum-size: a few bytes for each variable, in exchange for noise.
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-slicing,
+  misc-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-*,
+  -bugprone-easily-swappable-parameters,
+  -misc-const-correctness,
+  -misc-include-cleaner,
+  -misc-no-recursion,
+  -misc-non-private-member-variables-in-classes,
+  -performance-enum-size
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'
