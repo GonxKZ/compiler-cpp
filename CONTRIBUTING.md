@@ -109,8 +109,8 @@ Dependabot propone cada semana las versiones nuevas de las acciones de GitHub y 
 
 ## Publicar una versión
 
-1. Un pull request cambia la versión en `CMakeLists.txt` y, en `CHANGELOG.md`, el título «Unreleased» por la versión y la fecha: `## [0.2.0] - 2027-03-01`. Ese pull request ensaya la publicación: construye los paquetes de Linux y de Windows, los prueba y los deja para descargar, sin firmarlos ni publicarlos.
-2. Con el cambio en `main`, se sube la etiqueta de esa versión, como `v0.2.0`. Si no coincide con la de `CMakeLists.txt`, no se publica nada.
+1. Un pull request cambia la versión en `CMakeLists.txt` y, en `CHANGELOG.md`, el título «Unreleased» por la versión y la fecha: `## [0.2.0] - 2027-03-01`. Ese pull request ensaya la publicación: construye los paquetes de Linux y de Windows, los prueba y los deja para descargar, sin firmarlos ni publicarlos. Si la sección de la versión no dice nada, falla.
+2. Con el cambio en `main`, se pone la etiqueta de esa versión, como `v0.2.0`, en el commit que ha dejado allí ese pull request, y se sube. No se publica nada si no coincide con la versión de `CMakeLists.txt` o si `main` nunca ha estado en ese commit.
 
 El flujo se ensaya solo cada lunes, y en cualquier momento desde la pestaña Actions, con «Release» y «Run workflow».
 
