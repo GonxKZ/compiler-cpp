@@ -1,3 +1,5 @@
+> **Aviso:** este informe es de 2025 y no describe el estado actual. Las pruebas que enumera no compilaban, y el compilador no admite plantillas: lo que admite está en [alcance.md](alcance.md).
+
 # Reporte de Testing - Sistema de Templates C++20
 
 ## 📊 Estado del Testing

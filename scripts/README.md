@@ -1,3 +1,5 @@
+> **Aviso:** este documento es de 2025 y no describe el estado actual. Los dos guiones que explica ya no están: [alcance.md](../docs/alcance.md#código-retirado) dice por qué y cómo se recuperan. Cómo se construye el proyecto está en el [README](../README.md).
+
 # Scripts de Build y Automatización
 
 Esta carpeta contiene scripts para automatizar tareas comunes de desarrollo y build.
