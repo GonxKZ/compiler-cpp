@@ -6,15 +6,6 @@
 # removes the old files. Its lines can stay until the next change to this folder: one
 # that matches nothing is not an error, and a file that is compiled can match one.
 
-include/compiler/frontend/Parser.h                      P06  Does not compile, and throws away the tree it builds
-src/frontend/Parser.cpp                                 P06  Does not compile, and throws away the tree it builds
-include/compiler/ast/ASTNode.h                          P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
-src/ast/ASTNode.cpp                                     P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
-include/compiler/ast/ExpressionAST.h                    P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
-src/ast/ExpressionAST.cpp                               P06  Lacks 19 of the 40 kinds of node that the rest of the code uses
-include/compiler/semantic/SemanticAnalyzer.h            P06  Does not compile: it uses nodes that the tree does not have
-src/semantic/SemanticAnalyzer.cpp                       P06  Does not compile: it uses nodes that the tree does not have
-
 include/compiler/frontend/Preprocessor.h                P08  Does not compile
 src/frontend/Preprocessor.cpp                           P08  Does not compile
 tests/unit/test_lexer.cpp                               P08  Tests of the old lexer; they do not compile

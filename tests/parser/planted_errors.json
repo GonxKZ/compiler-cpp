@@ -1,0 +1,32 @@
+[
+  {
+    "name": "a missing ; is marked where the next token is",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "expected(\"«;»\", previousEnd_);",
+    "replace": "expected(\"«;»\");"
+  },
+  {
+    "name": "a string that is not closed is two mistakes",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "if (current_.location != lastError_ && !previousIsMalformed_) {",
+    "replace": "if (current_.location != lastError_) {"
+  },
+  {
+    "name": "a program can have one level more than the limit",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "if (levels_ < MAX_NESTING) {",
+    "replace": "if (levels_ <= MAX_NESTING) {"
+  },
+  {
+    "name": "a mistake ends in the first ; also inside other brackets",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "case TokenKind::Semicolon:\n                isEnd = open.empty();",
+    "replace": "case TokenKind::Semicolon:\n                isEnd = true;"
+  },
+  {
+    "name": "the else of an if is another mistake",
+    "file": "src/frontend/parser/Parser.cpp",
+    "search": "if (!at(TokenKind::Else) && !at(TokenKind::Catch)) {",
+    "replace": "if (true) {"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "the names of the tree are the ones of whoever builds it",
+    "file": "include/compiler/ast/TranslationUnit.h",
+    "search": "        const std::span<char> kept = copy(std::span(text));\n        return {kept.data(), kept.size()};",
+    "replace": "        return text;"
+  },
+  {
+    "name": "a negative literal is shown as a huge number",
+    "file": "src/ast/Dump.cpp",
+    "search": "return types::TargetInfo::isSigned(literal.type)",
+    "replace": "return false"
+  }
+]
