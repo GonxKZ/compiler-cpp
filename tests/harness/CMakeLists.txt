@@ -44,9 +44,44 @@ function(add_harness_test module)
         TOOLS PYTHON3 ${arg_TOOLS})
 endfunction()
 
+# add_programs_test(<module> NAME <name> LABEL <label> [TOOLS <variable>...]
+#                   COMMAND <script> <argument>...)
+#
+# The same, with a script that compiles many programs. If it fails, they stay in the folder of
+# the test.
+function(add_programs_test module)
+    add_harness_test(${module} ${ARGN} --build "${PROJECT_BINARY_DIR}" --keep .)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME" "")
+    # The limit of the presets, one minute, is for a single program. The harness has its own
+    # for each one.
+    set_tests_properties(${module}.${arg_NAME} PROPERTIES TIMEOUT 600)
+endfunction()
+
 foreach(name IN ITEMS cases run toolchains)
     add_harness_test(harness NAME ${name} LABEL unit COMMAND test_${name}.py)
 endforeach()
 if(WIN32)
     add_harness_test(runtime NAME exports LABEL unit COMMAND check_exports.py)
+endif()
+
+# What this compiler does. On Windows it links as cl.exe does, and on Linux, with runtime/.
+set(linker CLANG LLD_LINK)
+if(WIN32)
+    set(linker CL)
+endif()
+add_programs_test(programs NAME compiler LABEL programs TOOLS ${linker} COMMAND run.py programs)
+# While none of them is right, run.py says that it has checked nothing.
+set_tests_properties(programs.compiler PROPERTIES
+    SKIP_REGULAR_EXPRESSION "^Skipped: ")
+
+# What the programs have to do, which does not depend on this compiler.
+foreach(compiler IN ITEMS clang ubsan)
+    add_programs_test(reference NAME programs.${compiler} LABEL reference TOOLS CLANG LLD_LINK
+        COMMAND run.py programs --with ${compiler})
+endforeach()
+if(WIN32)
+    foreach(folder IN ITEMS programs)
+        add_programs_test(reference NAME ${folder}.cl LABEL reference TOOLS CL
+            COMMAND run.py ${folder} --with cl)
+    endforeach()
 endif()
