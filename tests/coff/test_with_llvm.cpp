@@ -60,7 +60,8 @@ TEST_F(LLVMTest, ReadsEveryFunctionWithoutWarnings) {
     caller.relocations = {{1, RelocationKind::Rel32, "a_name_of_24_characters_"}};
     MachineFunction hidden;
     hidden.name = "a_name_of_24_characters_";
-    hidden.code = {0xC3};
+    hidden.code = {0xE8, 0, 0, 0, 0, 0xC3};
+    hidden.relocations = {{1, RelocationKind::Rel32, "caller"}};
     hidden.alignment = 32;
     hidden.isExternal = false;
     write("two.obj", coff::writeObject({.functions = {caller, hidden},
@@ -73,6 +74,7 @@ TEST_F(LLVMTest, ReadsEveryFunctionWithoutWarnings) {
     EXPECT_THAT(dump, HasSubstr("Characteristics [ (0x0)"));
     EXPECT_THAT(dump, HasSubstr("IMAGE_SCN_ALIGN_32BYTES"));
     EXPECT_THAT(dump, HasSubstr("0x1 IMAGE_REL_AMD64_REL32 a_name_of_24_characters_ (1)"));
+    EXPECT_THAT(dump, HasSubstr("0x21 IMAGE_REL_AMD64_REL32 caller (0)"));
 
     const auto symbol = [&dump](const std::string& name) {
         const std::size_t start = dump.find("Name: " + name + "\n");

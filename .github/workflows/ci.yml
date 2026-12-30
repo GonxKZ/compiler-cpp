@@ -37,7 +37,8 @@ jobs:
           - { compiler: GCC, cxx: g++-15 }
           - { compiler: Clang, cxx: clang++-21 }
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    # With GCC, half of the time is for the planted errors, and each module adds its own.
+    timeout-minutes: 20
     env:
       CXX: ${{ matrix.cxx }}
     steps:

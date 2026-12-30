@@ -41,10 +41,15 @@ private:
     int previous_;
 };
 
-// NOLINTBEGIN(concurrency-mt-unsafe): there are no other threads.
-void setNoColor() { setenv("NO_COLOR", "1", 1); }
-void unsetNoColor() { unsetenv("NO_COLOR"); }
-// NOLINTEND(concurrency-mt-unsafe)
+void forbidColors() {
+    // NOLINTNEXTLINE(concurrency-mt-unsafe): there are no other threads.
+    setenv("NO_COLOR", "1", 1);
+}
+
+void allowColors() {
+    // NOLINTNEXTLINE(concurrency-mt-unsafe): there are no other threads.
+    unsetenv("NO_COLOR");
+}
 
 std::string errorsOfAProgram() {
     write("a.cpp", "int main() { return 42 }\n");
@@ -54,7 +59,7 @@ std::string errorsOfAProgram() {
 }  // namespace
 
 TEST(ColorTest, OnlyATerminalGetsColors) {
-    unsetNoColor();  // whoever runs the tests can have it
+    allowColors();  // whoever runs the tests can have the variable
     int screen = -1;
     int terminal = -1;
     ASSERT_EQ(openpty(&screen, &terminal, nullptr, nullptr, nullptr), 0);
@@ -63,9 +68,9 @@ TEST(ColorTest, OnlyATerminalGetsColors) {
         const StandardError replaced(terminal);
         EXPECT_THAT(errorsOfAProgram(), HasSubstr(RED));
         // https://no-color.org
-        setNoColor();
+        forbidColors();
         EXPECT_THAT(errorsOfAProgram(), Not(HasSubstr("\x1B")));
-        unsetNoColor();
+        allowColors();
     }
     {
         const StandardError replaced(file);
