@@ -1,0 +1,32 @@
+[
+  {
+    "name": "the two bytes that end a line in Windows are two lines",
+    "file": "src/common/diagnostics/SourceManager.cpp",
+    "search": "const bool isPair = text[i] == '\\r' && i + 1 < text.size() && text[i + 1] == '\\n';",
+    "replace": "const bool isPair = false;"
+  },
+  {
+    "name": "the columns count from 0",
+    "file": "src/common/diagnostics/SourceManager.cpp",
+    "search": ".column = location.offset - *(next - 1) + 1",
+    "replace": ".column = location.offset - *(next - 1)"
+  },
+  {
+    "name": "the mark of UTF-8 is part of the program",
+    "file": "src/common/diagnostics/SourceManager.cpp",
+    "search": "if (text.starts_with(UTF8_MARK)) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a folder is a file that cannot be read",
+    "file": "src/common/diagnostics/SourceManager.cpp",
+    "search": "if (std::filesystem::is_directory(path, ignored)) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a text moves when another file arrives",
+    "file": "include/compiler/common/diagnostics/SourceManager.h",
+    "search": "std::deque<File> files_;",
+    "replace": "std::vector<File> files_;"
+  }
+]

@@ -12,6 +12,7 @@
 #include <ctime>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <utility>
 
 namespace cpp20::compiler::backend::coff {
@@ -34,8 +35,10 @@ bool COFFWriter::writeObject(const COFFObject& object, const std::string& filena
         updateHeaderOffsets(buffer, object);
 
         // Write to file
-        cpp20::compiler::common::utils::writeFile(filename,
-                                                  std::string(buffer.begin(), buffer.end()));
+        const std::string problem = utils::writeFile(filename, buffer);
+        if (!problem.empty()) {
+            throw std::runtime_error(problem);
+        }
         return true;
 
     } catch (const std::exception& e) {

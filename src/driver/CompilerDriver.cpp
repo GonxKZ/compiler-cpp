@@ -3,18 +3,13 @@
  * @brief Implementación del CompilerDriver
  */
 
+#include <compiler/common/diagnostics/SourceManager.h>
 #include <compiler/driver/CommandLineParser.h>
 #include <compiler/driver/CompilerDriver.h>
 
 #include <iostream>
 
 namespace cpp20::compiler {
-
-CompilerDriver::CompilerDriver()
-    : sourceManager_(std::make_shared<diagnostics::SourceManager>()),
-      diagnosticEngine_(std::make_shared<diagnostics::DiagnosticEngine>(sourceManager_)) {}
-
-CompilerDriver::~CompilerDriver() = default;
 
 int CompilerDriver::run(int argc, char* argv[]) {
     CompilerOptions options;
@@ -35,16 +30,17 @@ int CompilerDriver::run(int argc, char* argv[]) {
 }
 
 ExitCode CompilerDriver::compile(const CompilerOptions& options) {
+    diagnostics::SourceManager sources;
     for (const auto& inputFile : options.inputFiles) {
-        const uint32_t fileId = sourceManager_->loadFile(inputFile);
-        if (fileId == 0) {
+        const diagnostics::SourceManager::LoadResult loaded = sources.load(inputFile);
+        if (loaded.file == 0) {
             std::cerr << "Error: no se pudo cargar el archivo '" << inputFile << "'\n";
             return ExitCode::InvalidInput;
         }
 
         if (options.verbose) {
-            const auto* file = sourceManager_->getFile(fileId);
-            std::cout << "Cargado: " << file->displayName << " (" << file->fileSize << " bytes)\n";
+            std::cout << "Cargado: " << sources.name(loaded.file) << " ("
+                      << sources.text(loaded.file).size() << " bytes)\n";
         }
     }
 

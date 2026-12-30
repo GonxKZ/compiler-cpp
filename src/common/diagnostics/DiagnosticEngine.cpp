@@ -1,232 +1,170 @@
-/**
- * @file DiagnosticEngine.cpp
- * @brief Implementación del DiagnosticEngine
- */
-
 #include <compiler/common/diagnostics/DiagnosticEngine.h>
+#include <compiler/common/utils/Utf8.h>
 
+#include <algorithm>
 #include <format>
-#include <iostream>
-#include <utility>
+#include <ostream>
+#include <string>
 
 namespace cpp20::compiler::diagnostics {
 
-// DiagnosticEngine implementation
-DiagnosticEngine::DiagnosticEngine(std::shared_ptr<SourceManager> sourceManager)
-    : sourceManager_(std::move(sourceManager)) {
-    // Add default stream consumer to stderr
-    addConsumer(std::make_unique<StreamConsumer>(std::cerr, true));
+namespace {
+
+constexpr std::string_view RED = "\x1B[1;31m";
+constexpr std::string_view GREEN = "\x1B[1;32m";
+constexpr std::string_view YELLOW = "\x1B[1;33m";
+constexpr std::string_view CYAN = "\x1B[1;36m";
+constexpr std::string_view NO_COLOR = "\x1B[0m";
+
+// Of a longer line, only what is this near the mark: a program can write one of megabytes.
+constexpr std::size_t BYTES_AROUND_THE_MARK = 100;
+
+// A terminal obeys the first ones. The others change the order in which it shows the text,
+// and the line would not look like what the compiler has read.
+bool isControl(char32_t character) {
+    return character < 0x20 || (character >= 0x7F && character < 0xA0) ||
+           (character >= 0x202A && character <= 0x202E) ||
+           (character >= 0x2066 && character <= 0x2069);
 }
 
-DiagnosticEngine::~DiagnosticEngine() = default;
+struct Written {
+    std::size_t bytes;    // of the text it comes from
+    std::size_t columns;  // of the terminal
+};
 
-void DiagnosticEngine::addConsumer(std::unique_ptr<Consumer> consumer) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    consumers_.push_back(std::move(consumer));
-}
-
-void DiagnosticEngine::clearConsumers() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    consumers_.clear();
-}
-
-void DiagnosticEngine::emit(const Diagnostic& diagnostic) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    processDiagnostic(diagnostic);
-}
-
-void DiagnosticEngine::emit(DiagnosticLevel level, DiagnosticCode code, SourceLocation location,
-                            std::string message) {
-    Diagnostic diagnostic(level, code, location, std::move(message));
-    emit(diagnostic);
-}
-
-void DiagnosticEngine::reportError(DiagnosticCode code, SourceLocation loc, std::string msg) {
-    emit(DiagnosticLevel::Error, code, loc, std::move(msg));
-}
-
-void DiagnosticEngine::reportWarning(DiagnosticCode code, SourceLocation loc, std::string msg) {
-    emit(DiagnosticLevel::Warning, code, loc, std::move(msg));
-}
-
-void DiagnosticEngine::reportNote(DiagnosticCode code, SourceLocation loc, std::string msg) {
-    emit(DiagnosticLevel::Note, code, loc, std::move(msg));
-}
-
-void DiagnosticEngine::reportFatal(DiagnosticCode code, SourceLocation loc, std::string msg) {
-    emit(DiagnosticLevel::Fatal, code, loc, std::move(msg));
-}
-
-void DiagnosticEngine::clearDiagnostics() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    diagnostics_.clear();
-    errorCount_ = 0;
-    warningCount_ = 0;
-    noteCount_ = 0;
-    fatalCount_ = 0;
-}
-
-std::string DiagnosticEngine::formatDiagnostic(const Diagnostic& diagnostic) const {
-    std::string result;
-
-    // Add level prefix
-    switch (diagnostic.level()) {
-        case DiagnosticLevel::Error:
-        case DiagnosticLevel::Fatal:
-            result += "error: ";
-            break;
-        case DiagnosticLevel::Warning:
-            result += "warning: ";
-            break;
-        case DiagnosticLevel::Note:
-            result += "note: ";
-            break;
+// Adds the first character of a text. The program can come from anybody: what is not a letter
+// that a terminal shows comes out as <1B>.
+Written writeCharacter(std::string_view text, std::string& output) {
+    const utils::Utf8Character character = utils::decodeUtf8(text);
+    if (character.length != 0 && !isControl(character.value)) {
+        output += text.substr(0, character.length);
+        return {character.length, 1};
     }
-
-    // Add code
-    result += "[" + std::to_string(static_cast<int>(diagnostic.code())) + "] ";
-
-    // Add message
-    result += diagnostic.message();
-
-    // Add location if valid
-    if (diagnostic.location().isValid()) {
-        const SourceFile* file = sourceManager_->getFileForLocation(diagnostic.location());
-        if (file) {
-            result += "\n  --> " + file->displayName + ":" + diagnostic.location().toString();
-        }
-    }
-
-    return result;
+    output += std::format("<{:02X}>", static_cast<unsigned char>(text[0]));
+    return {1, 4};
 }
 
-std::string DiagnosticEngine::formatSourceLine(SourceLocation location, int contextLines) const {
-    if (!location.isValid()) {
-        return "";
+std::string printable(std::string_view text) {
+    std::string output;
+    while (!text.empty()) {
+        text.remove_prefix(writeCharacter(text, output).bytes);
     }
-
-    return sourceManager_->getContextLines(location, contextLines, contextLines);
+    return output;
 }
 
-void DiagnosticEngine::processDiagnostic(const Diagnostic& diagnostic) {
-    // Check if we should emit this diagnostic
-    if (!shouldEmit(diagnostic)) {
+}  // namespace
+
+void DiagnosticEngine::error(DiagnosticCode code, SourceLocation location,
+                             std::string_view message) {
+    ++errors_;
+    lastWasHidden_ = options_.errorLimit != 0 && errors_ > options_.errorLimit;
+    write(Level::Error, code, location, message);
+}
+
+void DiagnosticEngine::warning(DiagnosticCode code, SourceLocation location,
+                               std::string_view message) {
+    lastWasHidden_ = false;
+    write(Level::Warning, code, location, message);
+}
+
+void DiagnosticEngine::note(SourceLocation location, std::string_view message) {
+    write(Level::Note, {}, location, message);
+}
+
+void DiagnosticEngine::unsupported(DiagnosticCode code, SourceLocation location,
+                                   std::string_view feature) {
+    error(code, location, std::format("característica no admitida: {}", feature));
+}
+
+void DiagnosticEngine::finish() {
+    if (options_.errorLimit != 0 && errors_ > options_.errorLimit) {
+        output_ << std::format("cpp20-compiler: errores que no se enseñan: {} (el límite es {})\n",
+                               errors_ - options_.errorLimit, options_.errorLimit);
+    }
+}
+
+void DiagnosticEngine::write(Level level, DiagnosticCode code, SourceLocation location,
+                             std::string_view message) {
+    if (lastWasHidden_) {
         return;
     }
 
-    // Add to diagnostics list
-    diagnostics_.push_back(diagnostic);
-
-    // Update statistics
-    updateStatistics(diagnostic);
-
-    // Emit to all consumers
-    emitToConsumers(diagnostic);
-
-    // Handle fatal errors
-    if (diagnostic.level() == DiagnosticLevel::Fatal) {
-        // TODO: Implement proper fatal error handling
+    if (location.file == 0) {
+        output_ << "cpp20-compiler";
+    } else {
+        const auto [line, column] = sources_.position(location);
+        output_ << printable(sources_.name(location.file)) << ':' << line << ':' << column;
     }
-}
 
-void DiagnosticEngine::emitToConsumers(const Diagnostic& diagnostic) {
-    for (const auto& consumer : consumers_) {
-        if (consumer) {
-            consumer->handleDiagnostic(diagnostic);
+    const std::string_view word = level == Level::Error     ? "error:"
+                                  : level == Level::Warning ? "aviso:"
+                                                            : "nota:";
+    const std::string_view color = level == Level::Error     ? RED
+                                   : level == Level::Warning ? YELLOW
+                                                             : CYAN;
+    if (options_.color) {
+        output_ << ": " << color << word << NO_COLOR << ' ';
+    } else {
+        output_ << ": " << word << ' ';
+    }
+    output_ << printable(message);
+    if (level != Level::Note) {
+        output_ << std::format(" [{}{}]", level == Level::Error ? 'E' : 'A',
+                               static_cast<unsigned>(code));
+    }
+    output_ << '\n';
+
+    if (location.file == 0) {
+        return;
+    }
+    writeLine(location);
+    if (level != Level::Note) {
+        for (const ProvenanceNote& step : sources_.provenance(location)) {
+            note(step.location, step.message);
         }
     }
 }
 
-void DiagnosticEngine::updateStatistics(const Diagnostic& diagnostic) {
-    switch (diagnostic.level()) {
-        case DiagnosticLevel::Error:
-            ++errorCount_;
-            break;
-        case DiagnosticLevel::Warning:
-            ++warningCount_;
-            break;
-        case DiagnosticLevel::Note:
-            ++noteCount_;
-            break;
-        case DiagnosticLevel::Fatal:
-            ++fatalCount_;
-            ++errorCount_;
-            break;
-    }
-}
+void DiagnosticEngine::writeLine(SourceLocation location) {
+    const std::string_view line = sources_.line(location);
+    const std::size_t mark = sources_.position(location).column - 1;
 
-bool DiagnosticEngine::shouldEmit(const Diagnostic& diagnostic) const {
-    // Check warning level
-    if (diagnostic.level() == DiagnosticLevel::Warning && !options_.showWarnings) {
-        return false;
-    }
-
-    // Check note level
-    if (diagnostic.level() == DiagnosticLevel::Note && !options_.showNotes) {
-        return false;
-    }
-
-    // Check error limit
-    if (diagnostic.isError() && errorCount_ >= static_cast<size_t>(options_.maxErrors)) {
-        return false;
-    }
-
-    return true;
-}
-
-// StreamConsumer implementation
-StreamConsumer::StreamConsumer(std::ostream& stream, bool useColors)
-    : stream_(stream), useColors_(useColors) {}
-
-bool StreamConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
-    // Format the diagnostic (simple implementation for now)
-    std::string formatted =
-        "[" + std::to_string(static_cast<int>(diagnostic.code())) + "] " + diagnostic.message();
-
-    // Apply colors if enabled
-    if (useColors_) {
-        switch (diagnostic.level()) {
-            case DiagnosticLevel::Error:
-            case DiagnosticLevel::Fatal:
-                formatted = formatWithColor(formatted, "red");
-                break;
-            case DiagnosticLevel::Warning:
-                formatted = formatWithColor(formatted, "yellow");
-                break;
-            case DiagnosticLevel::Note:
-                formatted = formatWithColor(formatted, "cyan");
-                break;
+    std::size_t begin = 0;
+    std::size_t end = line.size();
+    if (line.size() > 2 * BYTES_AROUND_THE_MARK) {
+        begin = mark - std::min(mark, BYTES_AROUND_THE_MARK);
+        // Not in the middle of a character.
+        while (begin != 0 && begin < mark && (line[begin] & 0xC0) == 0x80) {
+            ++begin;
         }
+        end = std::min(line.size(), mark + BYTES_AROUND_THE_MARK);
     }
 
-    stream_ << formatted << '\n';
-    return true;
-}
+    std::string text = begin == 0 ? "" : "...";
+    std::string padding(text.size(), ' ');
+    for (std::size_t i = begin; i < end;) {
+        Written written{1, 1};
+        if (line[i] == '\t') {
+            text += '\t';
+        } else {
+            written = writeCharacter(line.substr(i), text);
+        }
+        // The mark goes under the same tabs, whatever their width is.
+        if (i + written.bytes <= mark) {
+            padding.append(written.columns, line[i] == '\t' ? '\t' : ' ');
+        }
+        i += written.bytes;
+    }
+    if (end != line.size()) {
+        text += "...";
+    }
 
-void StreamConsumer::finish() {
-    // Nothing to do for stream consumer
-}
-
-std::string StreamConsumer::formatWithColor(const std::string& text,
-                                            const std::string& color) const {
-    // Basic ANSI color codes (simplified)
-    std::string colorCode;
-    if (color == "red")
-        colorCode = "\033[31m";
-    else if (color == "yellow")
-        colorCode = "\033[33m";
-    else if (color == "cyan")
-        colorCode = "\033[36m";
-    else
-        return text;
-
-    return colorCode + text + "\033[0m";
-}
-
-// MemoryConsumer implementation
-bool MemoryConsumer::handleDiagnostic(const Diagnostic& diagnostic) {
-    diagnostics_.push_back(diagnostic);
-    return true;
+    output_ << text << '\n' << padding;
+    if (options_.color) {
+        output_ << GREEN << '^' << NO_COLOR << '\n';
+    } else {
+        output_ << "^\n";
+    }
 }
 
 }  // namespace cpp20::compiler::diagnostics

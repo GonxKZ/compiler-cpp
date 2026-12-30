@@ -1,11 +1,7 @@
 #pragma once
 
-#include <compiler/common/diagnostics/DiagnosticEngine.h>
-#include <compiler/common/diagnostics/SourceManager.h>
-
 #include <cstddef>
 #include <filesystem>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -87,9 +83,6 @@ enum class ExitCode {
  */
 class CompilerDriver {
 public:
-    CompilerDriver();
-    ~CompilerDriver();
-
     /**
      * @brief Ejecuta el compilador con los argumentos dados
      * @param argc Número de argumentos
@@ -99,10 +92,6 @@ public:
     int run(int argc, char* argv[]);
 
 private:
-    // Componentes principales
-    std::shared_ptr<diagnostics::SourceManager> sourceManager_;
-    std::shared_ptr<diagnostics::DiagnosticEngine> diagnosticEngine_;
-
     ExitCode compile(const CompilerOptions& options);
 };
 

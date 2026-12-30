@@ -1,0 +1,38 @@
+[
+  {
+    "name": "one error more than the limit is shown",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "lastWasHidden_ = options_.errorLimit != 0 && errors_ > options_.errorLimit;",
+    "replace": "lastWasHidden_ = options_.errorLimit != 0 && errors_ > options_.errorLimit + 1;"
+  },
+  {
+    "name": "a limit of 0 hides every error",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "lastWasHidden_ = options_.errorLimit != 0 &&",
+    "replace": "lastWasHidden_ ="
+  },
+  {
+    "name": "the notes of a hidden error are shown",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "if (lastWasHidden_) {",
+    "replace": "if (lastWasHidden_ && level != Level::Note) {"
+  },
+  {
+    "name": "control characters reach the terminal",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "if (character.length != 0 && !isControl(character.value)) {",
+    "replace": "if (character.length != 0) {"
+  },
+  {
+    "name": "the mark moves with the letters of several bytes",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "padding.append(written.columns,",
+    "replace": "padding.append(written.bytes,"
+  },
+  {
+    "name": "an error in an included file does not say who includes it",
+    "file": "src/common/diagnostics/DiagnosticEngine.cpp",
+    "search": "note(step.location, step.message);",
+    "replace": ""
+  }
+]
