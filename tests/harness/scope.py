@@ -106,7 +106,7 @@ def main() -> int:
         sys.exit(str(error))
     for problem in found:
         print(problem)
-    print(f"{len(programs) + len(unsupported)} programs and the tables: {len(found)} problems")
+    print(f"{len(programs) + len(unsupported)} programs and the tables: {len(found)} wrong")
     return 1 if found else 0
 
 
