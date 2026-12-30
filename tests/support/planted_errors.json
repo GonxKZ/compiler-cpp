@@ -1,0 +1,74 @@
+[
+  {
+    "name": "a missing tool is accepted although all are required",
+    "file": "cmake/Tools.cmake",
+    "search": "if(CPP20_COMPILER_REQUIRE_TOOLS)",
+    "replace": "if(FALSE)"
+  },
+  {
+    "name": "only the folder that looks for a tool knows its name",
+    "file": "cmake/Tools.cmake",
+    "search": "CACHE INTERNAL \"What the tests that need it say\"",
+    "replace": "PARENT_SCOPE"
+  },
+  {
+    "name": "a misspelled tool skips the test",
+    "file": "cmake/Tests.cmake",
+    "search": "if(NOT DEFINED ${tool})",
+    "replace": "if(FALSE)"
+  },
+  {
+    "name": "a test runs without the tool that it needs",
+    "file": "cmake/Tests.cmake",
+    "search": "if(NOT ${tool})",
+    "replace": "if(FALSE)"
+  },
+  {
+    "name": "a skipped test loses its label",
+    "file": "cmake/Tests.cmake",
+    "search": "LABELS ${arg_LABEL} SKIP_REGULAR_EXPRESSION",
+    "replace": "SKIP_REGULAR_EXPRESSION"
+  },
+  {
+    "name": "a test loses its label",
+    "file": "cmake/Tests.cmake",
+    "search": "set_tests_properties(${test} PROPERTIES LABELS ${arg_LABEL})",
+    "replace": ""
+  },
+  {
+    "name": "a fuzz test has the time limit of the others",
+    "file": "cmake/Tests.cmake",
+    "search": "set_tests_properties(${test} PROPERTIES TIMEOUT 1200)",
+    "replace": ""
+  },
+  {
+    "name": "a fuzz test ignores FUZZ_SECONDS",
+    "file": "cmake/RunInFolder.cmake",
+    "search": "if(DEFINED ENV{FUZZ_SECONDS})",
+    "replace": "if(FALSE)"
+  },
+  {
+    "name": "a command passes with any exit code",
+    "file": "cmake/RunInFolder.cmake",
+    "search": "if(NOT result STREQUAL EXIT_CODE)",
+    "replace": "if(FALSE)"
+  },
+  {
+    "name": "a test finds what the previous run left",
+    "file": "cmake/RunInFolder.cmake",
+    "search": "file(REMOVE_RECURSE \"${FOLDER}\")\nfile(MAKE_DIRECTORY",
+    "replace": "file(MAKE_DIRECTORY"
+  },
+  {
+    "name": "the folder of a failing test goes away",
+    "file": "cmake/RunInFolder.cmake",
+    "search": "    # What it has written stays, to find out why.",
+    "replace": "    file(REMOVE_RECURSE \"${FOLDER}\")"
+  },
+  {
+    "name": "the folder of a passing test stays",
+    "file": "cmake/RunInFolder.cmake",
+    "search": "endif()\nfile(REMOVE_RECURSE \"${FOLDER}\")",
+    "replace": "endif()"
+  }
+]

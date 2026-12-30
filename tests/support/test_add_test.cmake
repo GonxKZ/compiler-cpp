@@ -54,6 +54,7 @@ function(check expected)
 endfunction()
 
 set(configure "${CMAKE_COMMAND}" -S sample -G Ninja -D "MODULES=${MODULES}")
+set(list_tests "${CMAKE_CTEST_COMMAND}" --test-dir optional --show-only)
 set(run_tests "${CMAKE_CTEST_COMMAND}" --test-dir optional --verbose)
 
 # Without a tool, its test is skipped and says which one is missing.
@@ -62,6 +63,18 @@ check(success COMMAND ${run_tests} OUTPUT
     "sample.present \\.+ +Passed"
     "Skipped: nobody-has-this-tool or nor-this-one is missing"
     "sample.absent \\.+\\*\\*\\*Skipped")
+
+# What a test has written goes away when it passes.
+if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/optional/present")
+    message(SEND_ERROR "The folder of a test that passes is still there")
+endif()
+
+# Every test has its label, also when it is skipped. The CI looks for the fuzz tests by
+# theirs: if it were lost, none would run and nobody would notice.
+check(success COMMAND ${list_tests} --label-regex "^unit$"
+    OUTPUT "sample.present" "sample.absent" "Total Tests: 2")
+check(success COMMAND ${list_tests} --label-regex "^fuzz$"
+    OUTPUT "sample.fuzzer" "Total Tests: 1")
 
 # If every tool is required, the configuration stops.
 check(failure COMMAND ${configure} -B required -D CPP20_COMPILER_REQUIRE_TOOLS=ON
@@ -76,10 +89,18 @@ check(success COMMAND ${run_tests} OUTPUT "-max_total_time=5\n")
 set(ENV{FUZZ_SECONDS} 60)
 check(success COMMAND ${run_tests} OUTPUT "-max_total_time=60\n")
 
-# What a failing test has written stays, such as the input that a fuzz test finds.
+# And a limit of its own: the one of the presets, a minute, is what each one lasts in the CI.
+check(success COMMAND ${list_tests}=json-v1 OUTPUT "\"TIMEOUT\",[ \n]*\"value\" : 1200")
+
+# What a failing test has written stays, such as the input that a fuzz test finds. What was
+# there before it does not.
 check(success COMMAND ${configure} -B failing -D FAILING=ON)
+file(WRITE failing/failing/old.txt "")
 check(failure COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir failing --output-on-failure
     OUTPUT "Expected exit code 1, got: 0")
-if(NOT EXISTS failing/failing/evidence.txt)
+if(NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/failing/failing/evidence.txt")
     message(SEND_ERROR "The folder of the failing test is gone")
+endif()
+if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/failing/failing/old.txt")
+    message(SEND_ERROR "The test has not started in an empty folder")
 endif()

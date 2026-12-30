@@ -11,8 +11,12 @@ cpp20_add_test(support
     SOURCES test_main.cpp
     TOOLS SOME_TOOL MISSING_TOOL
 )
-cpp20_add_test(support
-    NAME add-test
+
+# Not with cpp20_add_test(), because it is what this one checks: if it took a failure for a
+# success, it would do the same with this test.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/add-test")
+add_test(NAME support.add-test
     COMMAND "${CMAKE_COMMAND}" -D "MODULES=${PROJECT_SOURCE_DIR}/cmake"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_add_test.cmake"
-)
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/add-test")
+set_tests_properties(support.add-test PROPERTIES LABELS unit)
