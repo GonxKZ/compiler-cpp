@@ -4,7 +4,6 @@
 address_of_a_value
 argument_of_another_type
 array_with_a_negative_size
-array_with_a_value_that_may_not_fit
 array_with_a_variable_size
 array_with_too_many_values
 array_without_size
@@ -13,6 +12,7 @@ assignment_to_a_value
 assignment_to_an_array
 auto_without_a_value
 brace_that_closes_nothing
+braces_with_a_number_that_does_not_fit
 break_outside_a_loop
 call_with_two_answers
 case_outside_a_switch
