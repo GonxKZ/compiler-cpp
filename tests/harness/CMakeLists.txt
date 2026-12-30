@@ -52,9 +52,9 @@ endfunction()
 function(add_programs_test module)
     add_harness_test(${module} ${ARGN} --build "${PROJECT_BINARY_DIR}" --keep .)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME" "")
-    # The limit of the presets, one minute, is for a single program. The harness has its own
-    # for each one.
-    set_tests_properties(${module}.${arg_NAME} PROPERTIES TIMEOUT 600)
+    # Each of them already uses all the processors. The limit of the presets, one minute, is for
+    # a single program, and the harness has its own for each step of each one.
+    set_tests_properties(${module}.${arg_NAME} PROPERTIES RUN_SERIAL ON TIMEOUT 1800)
 endfunction()
 
 foreach(name IN ITEMS cases random_programs ranges run scope toolchains)
