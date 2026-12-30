@@ -125,6 +125,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
+      # clang-tidy only analyses what is compiled, and GCC does not compile the fuzz tests.
+      CXX: clang++-21
       # Here no test runs.
       CPP20_COMPILER_REQUIRE_TOOLS: "OFF"
     steps:

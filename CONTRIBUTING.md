@@ -31,6 +31,8 @@ uv run --project tools tools/lint.py --since origin/main
 uv run --project tools tools/lint.py --fix
 ```
 
+clang-tidy solo sabe analizar lo que se compila, y las pruebas con datos al azar solo se compilan con Clang. Cuando haya alguna, `tools/lint.py` fallará si `build/dev` está configurado con otro compilador.
+
 Si el cambio toca documentos, esta orden busca enlaces internos rotos con el mismo programa que el CI:
 
 ```sh
