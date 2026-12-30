@@ -205,6 +205,12 @@ class ErrorTest(HarnessTest):
         self.compiler = "clang"
         self.passes("errors")
 
+    def test_something_that_is_not_supported_is_not_the_mistake(self) -> None:
+        # In the same place as the mistake, it would make the program seem right.
+        text = "característica no admitida: variables"
+        self.rejected(["5:12"], [f"sample.cpp:5:12: error: {text} [E2002]"])
+        self.fails("errors", "sample: other errors", "-5:12", f"+5:12 [E2002] {text}")
+
     def test_an_error_in_a_file_that_the_program_includes(self) -> None:
         self.rejected(["broken.h:2:5"], ["include/broken.h:2:5: error: no"])
         self.passes("errors")

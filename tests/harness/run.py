@@ -32,6 +32,7 @@ ERROR = re.compile(
     r"(?P<text>.*?)(?: \[(?P<code>E\d{4})\])?$",
     re.MULTILINE,
 )
+UNSUPPORTED = "característica no admitida: "
 MAX_DETAILS = 40
 
 
@@ -137,8 +138,7 @@ def judge_unsupported(case: Case, toolchain: Toolchain, folder: Path) -> None:
         compile_file(case, case.main, toolchain, folder)
         return
     assert case.unsupported is not None
-    text = f"característica no admitida: {case.unsupported.text}"
-    expected = replace(case.unsupported, text=text)
+    expected = replace(case.unsupported, text=f"{UNSUPPORTED}{case.unsupported.text}")
     found = reject(case, toolchain, folder)
     if not any(_is_expected(error, expected) for error in found):
         raise MismatchError("other errors", difference(_lines([expected]), _lines(found)))
@@ -227,6 +227,9 @@ def report(
 
 def _is_expected(found: Diagnostic, expected: Diagnostic) -> bool:
     """Tell whether an error is the one of a header. What the header omits does not matter."""
+    # What is not supported can be in the place of the mistake without being the mistake.
+    if expected.text is None and found.text and found.text.startswith(UNSUPPORTED):
+        return False
     return (found.file, found.line) == (expected.file, expected.line) and all(
         wanted is None or wanted == given
         for wanted, given in (

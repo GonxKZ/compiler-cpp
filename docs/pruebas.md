@@ -77,13 +77,15 @@ En `tests/errors/`, la cabecera tiene una línea por error, con la línea y la c
 // error: 5:12 [E3001] «y» no está declarado
 ```
 
-Este compilador tiene que dar esos errores y ninguno más. De Clang se cuenta solo el primero de cada sitio, porque a menudo dice dos cosas del mismo fallo. A `cl.exe` solo se le pide que rechace el programa, porque ve algunos errores en otra línea.
+Este compilador tiene que dar esos errores y ninguno más. Si en ese sitio dice que algo no se admite, no ha visto el fallo, y no cuenta. De Clang se cuenta solo el primero de cada sitio, porque a menudo dice dos cosas del mismo fallo. A `cl.exe` solo se le pide que rechace el programa, porque ve algunos errores en otra línea.
 
 En `tests/unsupported/` están la línea y el [nombre de la tabla](alcance.md#fuera-con-un-error-que-lo-dice):
 
 ```cpp
 // unsupported: 5 [E2001] plantillas
 ```
+
+Aquí este compilador puede dar también otros errores, porque algunos programas necesitan más de una cosa que queda fuera: una corrutina, por ejemplo, no se puede escribir sin plantillas.
 
 ## Añadir un programa
 
