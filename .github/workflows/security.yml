@@ -124,11 +124,13 @@ jobs:
         id: analyze
         with:
           category: /language:${{ matrix.language }}
-      # Publishing the results does not stop anything.
+      # Publishing the results does not stop anything. The first line is for a report without
+      # contents, in which the second one finds nothing.
       - name: Fail if it has found something
         env:
           RESULTS: ${{ steps.analyze.outputs.sarif-output }}
         run: |
+          jq --exit-status '.runs | length > 0' "$RESULTS"/*.sarif
           jq --raw-output '.runs[].results[] | "\(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"): \(.message.text) (\(.ruleId))"' \
             "$RESULTS"/*.sarif | tee findings.txt
           test ! -s findings.txt

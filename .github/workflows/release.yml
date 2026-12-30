@@ -101,10 +101,12 @@ jobs:
           cmake --build --preset release
           ctest --preset release
       # What has to go with the program depends on the license of what is inside: musl asks for
-      # its notice, and the libraries of GCC for nothing. The map says what the linker has used.
+      # its notice, and the libraries of GCC for nothing. The map says what the linker has used,
+      # and the ones of the project are the only ones that do not count.
       - name: Only libraries whose license is known are inside
         run: |
-          inside=$(sed -nE 's|^/.*/(.+\.a)\(.*|\1|p' build/release/bin/cpp20-compiler.map | sort -u | xargs)
+          inside=$(sed -nE 's|^([^ ]*/)?([^ /]+\.a)\(.*|\2|p' build/release/bin/cpp20-compiler.map |
+            grep -v '^libcpp20-compiler-' | sort -u | xargs)
           if [[ "$inside" != "libc.a libgcc.a libgcc_eh.a libstdc++.a" ]]; then
             echo "::error::Look at what the license of each library asks for: $inside"
             exit 1
