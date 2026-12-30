@@ -2,7 +2,7 @@
 //
 // rows: N1-06, N1-07, N1-18
 // output:
-//   2440530669 0 1
+//   2440530669
 //    948 967 1033 999 1019 1034
 //   6000
 //   6769396650709455265
@@ -17,7 +17,7 @@ unsigned int next() {
 }
 
 int main() {
-    printf("%u %u %u\n", next(), 0u, 1u);
+    printf("%u\n", next());
     int counts[6] = {};
     for (int i = 0; i < 6000; ++i) {
         ++counts[next() % 6];
