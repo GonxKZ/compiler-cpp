@@ -7,10 +7,10 @@ Lo que pide el [README](README.md#cómo-se-construye) para construir el proyecto
 | Para | Programa |
 |---|---|
 | comprobar el código | [uv](https://docs.astral.sh/uv/getting-started/installation/). Instala en `tools/.venv` clang-format 21, clang-tidy 21, Ruff, Pyright, gcovr y zizmor, en las versiones exactas de `tools/uv.lock` |
-| las pruebas que comparan con LLVM | `lld` y `llvm`, versión 21. En Ubuntu, `lld-21` y `llvm-21` |
+| las pruebas que comparen con LLVM; todavía no hay ninguna | `lld` y `llvm`, versión 21. En Ubuntu, `lld-21` y `llvm-21` |
 | comprobar los enlaces entre documentos | Docker |
 
-Si falta uno de los programas de LLVM, las pruebas que lo usan se saltan, y `cmake` dice cuál falta. En el CI no puede faltar ninguno: la opción `CPP20_COMPILER_REQUIRE_TOOLS` para la configuración.
+Si falta un programa que una prueba necesita, esa prueba se salta, y `cmake` dice cuál falta. En el CI no puede faltar ninguno: la opción `CPP20_COMPILER_REQUIRE_TOOLS` para la configuración.
 
 ## Antes de subir un cambio
 
@@ -75,7 +75,7 @@ cmake --workflow --preset coverage
 uv run --project tools gcovr --filter include/ --filter src/ --txt - build/coverage
 ```
 
-Las pruebas con la etiqueta `fuzz` meten datos al azar durante 5 segundos. La variable `FUZZ_SECONDS` cambia ese tiempo.
+Todavía no hay pruebas que metan datos al azar. Las que se añadan llevarán la etiqueta `fuzz` y durarán 5 segundos, o los que diga la variable `FUZZ_SECONDS`.
 
 ## Cómo se escribe el código
 
@@ -96,9 +96,9 @@ Los avisos se corrigen; no se silencian. Si uno se equivoca, se calla solo en es
 | Linux, con GCC 15 y con Clang 21 | los presets `dev` y `asan`. Con GCC, además, los errores puestos a propósito |
 | Windows, con MSVC | los presets `dev` y `release` |
 | README | sigue sus órdenes, tal como están escritas, en una carpeta vacía |
-| Format, analysis and types | `tools/lint.py`, los enlaces entre documentos y los `Dockerfile` |
+| Format, analysis and types | `tools/lint.py`, los enlaces entre documentos y los `Dockerfile`, cuando los haya |
 | Coverage | publica el informe de cobertura |
-| Fuzzing | un minuto de cada prueba con la etiqueta `fuzz` |
+| Fuzzing | un minuto de cada prueba con la etiqueta `fuzz`, cuando las haya |
 | Security | busca claves en todo el historial, fallos en los flujos de GitHub, avisos de seguridad y licencias de las dependencias, y pasa CodeQL. Se repite cada lunes, aunque nada cambie |
 
 `main` solo admite un pull request con el trabajo `required` en verde, y ese falla si falla cualquiera de los otros. Si aun así `main` se rompe, arreglarlo va antes que lo demás; si no es cosa de minutos, se revierte el cambio y se arregla en su rama.

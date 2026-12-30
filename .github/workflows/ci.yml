@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the LLVM tools that some tests need
+      - name: Install the LLVM tools that a test can ask for
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install GoogleTest, GoogleMock and the LLVM tools that some tests need
+      - name: Install GoogleTest, GoogleMock and the LLVM tools that a test can ask for
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
@@ -204,7 +204,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the LLVM tools that some tests need
+      - name: Install the LLVM tools that a test can ask for
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends lld-21 llvm-21
