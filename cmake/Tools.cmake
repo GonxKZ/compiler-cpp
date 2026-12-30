@@ -25,5 +25,6 @@ function(cpp20_find_tool variable)
             "With CPP20_COMPILER_REQUIRE_TOOLS, the tests that need it cannot be skipped.")
     endif()
     message(STATUS "Not found: ${names}. The tests that need it will be skipped")
-    set(${variable}_NAMES "${names}" PARENT_SCOPE)
+    # In the cache, as the path of a tool is: the test can be in another folder.
+    set(${variable}_NAMES "${names}" CACHE INTERNAL "What the tests that need it say")
 endfunction()

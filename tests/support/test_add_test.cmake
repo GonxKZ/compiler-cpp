@@ -5,6 +5,14 @@
 
 cmake_minimum_required(VERSION 3.25)
 
+# What a previous run has left.
+file(REMOVE_RECURSE sample optional required misspelled failing)
+
+# One folder looks for the tools and another one uses them, as two modules can do.
+file(WRITE sample/tools/CMakeLists.txt [=[
+cpp20_find_tool(PRESENT cmake)
+cpp20_find_tool(ABSENT nobody-has-this-tool nor-this-one)
+]=])
 file(WRITE sample/CMakeLists.txt [=[
 cmake_minimum_required(VERSION 3.25)
 project(sample LANGUAGES NONE)
@@ -12,8 +20,7 @@ enable_testing()
 list(APPEND CMAKE_MODULE_PATH "${MODULES}")
 include(Tests)
 
-cpp20_find_tool(PRESENT cmake)
-cpp20_find_tool(ABSENT nobody-has-this-tool nor-this-one)
+add_subdirectory(tools)
 cpp20_add_test(sample NAME present COMMAND "${PRESENT}" --version TOOLS PRESENT)
 cpp20_add_test(sample NAME absent COMMAND "${ABSENT}" --version TOOLS PRESENT ABSENT)
 cpp20_add_test(sample NAME fuzzer COMMAND "${PRESENT}" -E echo LABEL fuzz)
@@ -53,7 +60,7 @@ set(run_tests "${CMAKE_CTEST_COMMAND}" --test-dir optional --verbose)
 check(success COMMAND ${configure} -B optional OUTPUT "Not found: nobody-has-this-tool")
 check(success COMMAND ${run_tests} OUTPUT
     "sample.present \\.+ +Passed"
-    "Skipped: nobody-has-this-tool"
+    "Skipped: nobody-has-this-tool or nor-this-one is missing"
     "sample.absent \\.+\\*\\*\\*Skipped")
 
 # If every tool is required, the configuration stops.
