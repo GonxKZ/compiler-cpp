@@ -1,7 +1,7 @@
 #pragma once
 
-namespace cpp20::compiler {
+namespace cpp20::compiler::driver {
 
 inline constexpr char VERSION[] = "@PROJECT_VERSION@";
 
-} // namespace cpp20::compiler
+}  // namespace cpp20::compiler::driver

@@ -3,187 +3,215 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <iostream>
-#include <sstream>
+#include <streambuf>
 #include <string>
-#include <utility>
 #include <vector>
 
+#include "run_driver.h"
+
+using namespace cpp20::compiler::driver;
+using testing::ElementsAre;
 using testing::HasSubstr;
 using testing::Not;
 
 namespace {
 
-// Sends a standard stream to a string while the object lives.
-class Capture {
-public:
-    explicit Capture(std::ostream& stream) : stream_(stream), previous_(stream.rdbuf()) {
-        stream_.rdbuf(text_.rdbuf());
-    }
-    ~Capture() { stream_.rdbuf(previous_); }
-    Capture(const Capture&) = delete;
-    Capture& operator=(const Capture&) = delete;
-
-    std::string text() const { return text_.str(); }
-
-private:
-    std::ostream& stream_;
-    std::streambuf* previous_;
-    std::ostringstream text_;
-};
-
-struct Outcome {
-    int exitCode;
-    std::string out;
-    std::string err;
-};
-
-Outcome runDriver(std::vector<std::string> args) {
-    args.insert(args.begin(), "cpp20-compiler");
-    std::vector<char*> argv;
-    argv.reserve(args.size());
-    for (std::string& arg : args) {
-        argv.push_back(arg.data());
-    }
-
-    const Capture out(std::cout);
-    const Capture err(std::cerr);
-    cpp20::compiler::CompilerDriver driver;
-    const int exitCode = driver.run(static_cast<int>(argv.size()), argv.data());
-    return {exitCode, out.text(), err.text()};
-}
-
-void write(const std::string& name, const std::string& text) {
-    std::ofstream(name, std::ios::binary) << text;
-}
-
-std::vector<std::string> filesHere() {
-    std::vector<std::string> names;
-    for (const auto& entry : std::filesystem::directory_iterator(".")) {
-        names.push_back(entry.path().filename().string());
-    }
-    return names;
-}
-
-auto lineCount(const std::string& text) { return std::count(text.begin(), text.end(), '\n'); }
-
-// The compiler used to accept this text, name an output file and end with 0.
-class MissingPhaseTest : public testing::Test {
-protected:
-    void SetUp() override {
-        write("basura.cpp", "esto no es C++ en absoluto {{{ ((( ;; @@@ \"sin cerrar\n");
-    }
-
-    void TearDown() override { EXPECT_THAT(filesHere(), testing::ElementsAre("basura.cpp")); }
-};
+constexpr const char* RET42 = "int main() { return 42; }\n";
 
 }  // namespace
 
-TEST_F(MissingPhaseTest, Compile) {
-    const Outcome result = runDriver({"-c", "basura.cpp"});
-    EXPECT_EQ(result.exitCode, 3);
-    EXPECT_THAT(result.err, HasSubstr("todavía no sabe compilar (-c)"));
+TEST(DriverTest, CompilesTheFirstProgram) {
+    write("ret42.cpp", RET42);
+    const Outcome result = runDriver({"-c", "ret42.cpp", "-o", "salida.obj"});
+    EXPECT_EQ(result.exitCode, 0);
+    EXPECT_EQ(result.out + result.err, "");
+    EXPECT_THAT(filesHere(), ElementsAre("ret42.cpp", "salida.obj"));
+
+    const std::string object = read("salida.obj");
+    EXPECT_THAT(object, HasSubstr(std::string("\xB8\x2A\0\0\0\xC3", 6)));
+    EXPECT_THAT(object, HasSubstr("main"));
 }
 
-TEST_F(MissingPhaseTest, CompileAndLink) {
-    const Outcome result = runDriver({"basura.cpp"});
-    EXPECT_EQ(result.exitCode, 3);
-    EXPECT_THAT(result.err, HasSubstr("todavía no sabe compilar ni enlazar"));
+TEST(DriverTest, WritesTheObjectInTheCurrentFolder) {
+    std::filesystem::create_directory("fuentes");
+    write("fuentes/ret42.cpp", RET42);
+    EXPECT_EQ(runDriver({"-c", "fuentes/ret42.cpp"}).exitCode, 0);
+    EXPECT_THAT(filesHere(), ElementsAre("fuentes", "ret42.obj"));
 }
 
-TEST_F(MissingPhaseTest, Preprocess) {
-    const Outcome result = runDriver({"-E", "basura.cpp"});
-    EXPECT_EQ(result.exitCode, 3);
-    EXPECT_THAT(result.err, HasSubstr("todavía no sabe preprocesar (-E)"));
+// The object says nothing of the date, the machine or the name of the file.
+TEST(DriverTest, TheSameProgramGivesTheSameBytes) {
+    write("a.cpp", RET42);
+    write("b.cpp", RET42);
+    ASSERT_EQ(runDriver({"-c", "a.cpp", "-o", "a.obj"}).exitCode, 0);
+    ASSERT_EQ(runDriver({"-c", "a.cpp", "-o", "otra.obj"}).exitCode, 0);
+    ASSERT_EQ(runDriver({"-c", "b.cpp", "-o", "b.obj"}).exitCode, 0);
+    EXPECT_EQ(read("a.obj"), read("otra.obj"));
+    EXPECT_EQ(read("a.obj"), read("b.obj"));
 }
 
-// Not a missing phase but an option that will not exist.
-TEST_F(MissingPhaseTest, Assembly) {
-    const Outcome result = runDriver({"-S", "basura.cpp"});
-    EXPECT_EQ(result.exitCode, 2);
-    EXPECT_THAT(result.err, HasSubstr("no escribe ensamblador (-S)"));
+TEST(DriverTest, ShowsWhatEachPhaseGives) {
+    write("ret42.cpp", RET42);
+    const Outcome tree = runDriver({"--emit-ast", "ret42.cpp"});
+    EXPECT_EQ(tree.exitCode, 0);
+    EXPECT_EQ(tree.err, "");
+    EXPECT_EQ(tree.out,
+              "TranslationUnit\n"
+              "  Function main «int ()» <ret42.cpp:1:1-1:26>\n"
+              "    Compound <ret42.cpp:1:12-1:26>\n"
+              "      Return <ret42.cpp:1:14-1:24>\n"
+              "        Literal 42 «int» <ret42.cpp:1:21-1:23>\n");
+
+    const Outcome ir = runDriver({"--emit-ir", "ret42.cpp"});
+    EXPECT_EQ(ir.exitCode, 0);
+    EXPECT_EQ(ir.err, "");
+    EXPECT_EQ(ir.out,
+              "function main -> i32\n"
+              "  block 0:\n"
+              "    return 42:i32\n");
+
+    const Outcome check = runDriver({"-fsyntax-only", "ret42.cpp"});
+    EXPECT_EQ(check.exitCode, 0);
+    EXPECT_EQ(check.out + check.err, "");
+    EXPECT_THAT(filesHere(), ElementsAre("ret42.cpp"));
 }
 
-TEST_F(MissingPhaseTest, NamesNoFileItHasNotWritten) {
-    const Outcome result = runDriver({"-v", "-c", "basura.cpp"});
-    EXPECT_EQ(result.exitCode, 3);
-    EXPECT_THAT(result.out, HasSubstr("basura.cpp (54 bytes)"));
-    EXPECT_THAT(result.out + result.err, Not(HasSubstr("basura.obj")));
+TEST(DriverTest, SaysWhichPhaseIsMissing) {
+    write("ret42.cpp", RET42);
+    const Outcome preprocess = runDriver({"-E", "ret42.cpp"});
+    EXPECT_EQ(preprocess.exitCode, 3);
+    EXPECT_EQ(preprocess.out, "");
+    EXPECT_EQ(
+        preprocess.err,
+        "cpp20-compiler: error: este compilador todavía no sabe preprocesar («-E») [E9003]\n");
+
+    const Outcome link = runDriver({"ret42.cpp", "-o", "ret42.exe"});
+    EXPECT_EQ(link.exitCode, 3);
+    EXPECT_EQ(link.err,
+              "cpp20-compiler: error: este compilador todavía no sabe enlazar: con «-c» escribe el "
+              "objeto [E9003]\n");
+    EXPECT_THAT(filesHere(), ElementsAre("ret42.cpp"));
+
+    // The errors of the program come first: they do not need the phase that is missing.
+    write("mal.cpp", "int main() { return 42 }\n");
+    EXPECT_EQ(runDriver({"mal.cpp"}).exitCode, 1);
 }
 
-// Otherwise it would end with 1, because neither of the two files exists.
-TEST_F(MissingPhaseTest, DoesNotTakeTheValueOfAnOptionForAnInput) {
-    const Outcome result = runDriver({"basura.cpp", "-o", "salida.cpp", "-DNOMBRE=otro.cpp"});
-    EXPECT_EQ(result.exitCode, 3) << result.err;
+TEST(DriverTest, AnErrorDoesNotTouchTheOutput) {
+    write("bien.cpp", RET42);
+    write("mal.cpp", "int main() { return y; }\n");
+    write("viejo.obj", "lo que hubiera");
+
+    EXPECT_EQ(runDriver({"-c", "mal.cpp", "-o", "nuevo.obj"}).exitCode, 1);
+    EXPECT_EQ(runDriver({"-c", "mal.cpp", "-o", "viejo.obj"}).exitCode, 1);
+    EXPECT_EQ(runDriver({"-c", "no-existe.cpp", "-o", "viejo.obj"}).exitCode, 1);
+    EXPECT_EQ(runDriver({"-c", "bien.cpp", "-o", "viejo.obj", "-x"}).exitCode, 2);
+    EXPECT_EQ(runDriver({"-E", "bien.cpp", "-o", "viejo.obj"}).exitCode, 3);
+    EXPECT_EQ(runDriver({"bien.cpp", "-o", "viejo.obj"}).exitCode, 3);
+    EXPECT_EQ(read("viejo.obj"), "lo que hubiera");
+    EXPECT_THAT(filesHere(), ElementsAre("bien.cpp", "mal.cpp", "viejo.obj"));
+
+    EXPECT_EQ(runDriver({"-c", "bien.cpp", "-o", "viejo.obj"}).exitCode, 0);
+    EXPECT_NE(read("viejo.obj"), "lo que hubiera");
+}
+
+TEST(DriverTest, SaysWhyItCannotWriteTheObject) {
+    write("ret42.cpp", RET42);
+    std::filesystem::create_directory("carpeta");
+
+    const Outcome folder = runDriver({"-c", "ret42.cpp", "-o", "carpeta"});
+    EXPECT_EQ(folder.exitCode, 3);
+    EXPECT_EQ(folder.err,
+              "cpp20-compiler: error: no se puede escribir «carpeta»: es una carpeta [E9004]\n");
+    const Outcome missing = runDriver({"-c", "ret42.cpp", "-o", "falta/a.obj"});
+    EXPECT_EQ(missing.exitCode, 3);
+    EXPECT_THAT(missing.err, HasSubstr("no existe la carpeta"));
+    EXPECT_THAT(filesHere(), ElementsAre("carpeta", "ret42.cpp"));
+}
+
+TEST(DriverTest, SaysThatItCannotWriteInTheStandardOutput) {
+    // It takes nothing, like the one of a full disk.
+    struct : std::streambuf {
+    } full;
+    const Capture err(std::cerr);
+    std::streambuf* const previous = std::cout.rdbuf(&full);
+    const std::vector<const char*> arguments{"cpp20-compiler", "--version"};
+    const int exitCode = run(static_cast<int>(arguments.size()), arguments.data());
+    std::cout.rdbuf(previous);
+    EXPECT_EQ(exitCode, 3);
+    EXPECT_EQ(err.text(),
+              "cpp20-compiler: error: no se puede escribir en la salida estándar [E9004]\n");
+}
+
+TEST(DriverTest, TheOutputCannotBeTheInput) {
+    write("ret42.cpp", RET42);
+    write("sin.obj", RET42);
+    for (const std::vector<std::string>& arguments : {
+             std::vector<std::string>{"-c", "ret42.cpp", "-o", "./ret42.cpp"},
+             std::vector<std::string>{"-c", "sin.obj"},
+         }) {
+        const Outcome result = runDriver(arguments);
+        EXPECT_EQ(result.exitCode, 2);
+        EXPECT_THAT(result.err, HasSubstr("es a la vez la entrada y la salida [E9002]\n"));
+        EXPECT_EQ(read(arguments[1]), RET42);
+    }
 }
 
 TEST(DriverTest, ExplainsAnUnreadableInput) {
     std::filesystem::create_directory("carpeta");
+    EXPECT_EQ(runDriver({"-c", "no-existe.cpp"}).err,
+              "cpp20-compiler: error: no se puede leer «no-existe.cpp»: no existe [E9001]\n");
+    const Outcome folder = runDriver({"-c", "carpeta"});
+    EXPECT_EQ(folder.exitCode, 1);
+    EXPECT_THAT(folder.err, HasSubstr("no se puede leer «carpeta»"));
+}
 
-    for (const std::string input : {"no-existe.cpp", "carpeta"}) {
-        const Outcome result = runDriver({"-c", input});
-        EXPECT_EQ(result.exitCode, 1) << input;
-        EXPECT_THAT(result.err, HasSubstr(input));
-    }
+// Neither of them ends on its own, or fits in memory.
+TEST(DriverTest, RefusesAnInputThatIsTooBig) {
+    const std::string expected = "pasa del límite de 256 MB [E9001]\n";
+    std::ofstream("grande.cpp").close();
+    std::filesystem::resize_file("grande.cpp", (std::uintmax_t{256} << 20) + 1);
+    const Outcome big = runDriver({"-fsyntax-only", "grande.cpp"});
+    EXPECT_EQ(big.exitCode, 1);
+    EXPECT_THAT(big.err, HasSubstr(expected));
+
+#ifndef _WIN32
+    const Outcome endless = runDriver({"-fsyntax-only", "/dev/zero"});
+    EXPECT_EQ(endless.exitCode, 1);
+    EXPECT_THAT(endless.err, HasSubstr(expected));
+#endif
 }
 
 // Each mistake used to print a second error that had nothing to do with it.
-TEST(DriverTest, ExplainsEachUsageErrorOnce) {
-    write("vacio.rsp", "");
-    write("opcion.rsp", "--inventada");
-    write("bucle.rsp", "a.cpp @bucle.rsp");
-    std::filesystem::create_directory("carpeta");
-    // Each one names the next one twice, so nine files are read 511 times.
-    write("doble0.rsp", "");
-    for (int i = 1; i < 9; ++i) {
-        write(std::format("doble{}.rsp", i), std::format("@doble{0}.rsp @doble{0}.rsp", i - 1));
-    }
-
-    const std::vector<std::pair<std::vector<std::string>, std::string>> cases{
-        {{}, "archivos de entrada"},
-        {{"@vacio.rsp"}, "archivos de entrada"},
-        {{"--inventada", "a.cpp"}, "'--inventada'"},
-        {{"@opcion.rsp", "a.cpp"}, "'--inventada'"},
-        {{"@no-existe.rsp", "a.cpp"}, "no-existe.rsp"},
-        {{"@carpeta", "a.cpp"}, "carpeta"},
-        {{"@bucle.rsp"}, "bucle.rsp"},
-        {{"@doble8.rsp", "a.cpp"}, "más de 200 archivos de respuesta"},
-        {{"a.cpp", "-o"}, "'-o'"},
-        {{"-c", "-E", "a.cpp"}, "una fase"},
-        {{"-std=c++98", "a.cpp"}, "'c++98'"},
-    };
-    for (const auto& [args, expected] : cases) {
-        const Outcome result = runDriver(args);
-        EXPECT_EQ(result.exitCode, 2) << expected;
-        EXPECT_THAT(result.err, HasSubstr(expected));
-        EXPECT_EQ(lineCount(result.err), 1) << result.err;
+TEST(DriverTest, ExplainsAUsageErrorOnce) {
+    for (const std::vector<std::string>& arguments : {
+             std::vector<std::string>{},
+             std::vector<std::string>{"--inventada", "a.cpp"},
+             std::vector<std::string>{"--help", "--inventada"},
+             std::vector<std::string>{"a.cpp", "b.cpp"},
+         }) {
+        const Outcome result = runDriver(arguments);
+        EXPECT_EQ(result.exitCode, 2);
+        EXPECT_EQ(result.out, "");
+        EXPECT_THAT(result.err, testing::StartsWith("cpp20-compiler: error: "));
+        EXPECT_THAT(result.err, testing::EndsWith(" [E9002]\n"));
+        EXPECT_EQ(std::ranges::count(result.err, '\n'), 1) << result.err;
     }
 }
 
-TEST(DriverTest, ReadsEveryArgumentOfAResponseFile) {
-    write("a.cpp", "");
-    write("b.cpp", "");
-    write("orden.rsp", "a.cpp\n-v");
-
-    const Outcome result = runDriver({"@orden.rsp", "@orden.rsp", "b.cpp"});
-    EXPECT_EQ(result.exitCode, 3);
-    EXPECT_THAT(result.out, HasSubstr("a.cpp"));
-    EXPECT_THAT(result.out, HasSubstr("b.cpp"));
-}
-
-// 200 is the limit, also when each file is inside another: it has to fit in the stack.
-TEST(DriverTest, ReadsAsManyResponseFilesAsTheLimitAllows) {
-    write("a.cpp", "");
-    write("1.rsp", "");
-    for (int i = 2; i <= 201; ++i) {
-        write(std::to_string(i) + ".rsp", "@" + std::to_string(i - 1) + ".rsp");
-    }
-
-    EXPECT_EQ(runDriver({"@200.rsp", "a.cpp"}).exitCode, 3);
-    EXPECT_EQ(runDriver({"@201.rsp", "a.cpp"}).exitCode, 2);
+TEST(DriverTest, WarnsAboutTheOptionsThatChangeNothing) {
+    write("ret42.cpp", RET42);
+    ASSERT_EQ(runDriver({"-c", "ret42.cpp", "-o", "a.obj"}).exitCode, 0);
+    const Outcome result = runDriver({"-c", "-O2", "-g", "ret42.cpp", "-o", "b.obj"});
+    EXPECT_EQ(result.exitCode, 0);
+    EXPECT_EQ(result.err,
+              "cpp20-compiler: aviso: «-O2» todavía no cambia nada [A9005]\n"
+              "cpp20-compiler: aviso: «-g» todavía no cambia nada [A9005]\n");
+    EXPECT_EQ(read("a.obj"), read("b.obj"));
 }
 
 TEST(DriverTest, VersionIsTheOneOfTheProject) {
@@ -192,13 +220,24 @@ TEST(DriverTest, VersionIsTheOneOfTheProject) {
     EXPECT_EQ(result.out, "cpp20-compiler " PROJECT_VERSION "\n");
 }
 
-TEST(DriverTest, HelpAdmitsThatItCannotCompile) {
-    const Outcome result = runDriver({"--help"});
-    EXPECT_EQ(result.exitCode, 0);
-    EXPECT_THAT(result.out, HasSubstr("--version"));
-    EXPECT_THAT(result.out, HasSubstr("no compila"));
-    // The parser takes these options, but nothing reads them.
-    for (const char* option : {"-O", "-g", "-D", "-I", "-L", "-l", "-W", "-S", "-pedantic"}) {
-        EXPECT_THAT(result.out, Not(HasSubstr(std::string("  ") + option))) << option;
+// An option that is not in the help, or one that is and does not exist.
+TEST(DriverTest, HelpHasTheOptionsThatExist) {
+    write("ret42.cpp", RET42);
+    const Outcome help = runDriver({"--help"});
+    EXPECT_EQ(help.exitCode, 0);
+    EXPECT_EQ(help.err, "");
+    for (const std::string option :
+         {"-c", "-fsyntax-only", "--emit-ast", "--emit-ir", "-E", "-std=c++20", "-O0", "-O1", "-O2",
+          "-O3", "-Os", "-g", "-h", "--help", "--version"}) {
+        EXPECT_THAT(help.out, HasSubstr(option));
+        EXPECT_NE(runDriver({option, "ret42.cpp"}).exitCode, 2) << option;
+    }
+    for (const std::string option : {"-o", "-I", "-D", "-U"}) {
+        EXPECT_THAT(help.out, HasSubstr("\n  " + option + " <"));
+        EXPECT_NE(runDriver({"-c", option, "x", "ret42.cpp"}).exitCode, 2) << option;
+    }
+    for (const std::string option : {"-S", "-L", "-W", "-v", "-pedantic"}) {
+        EXPECT_THAT(help.out, Not(HasSubstr("  " + option)));
+        EXPECT_EQ(runDriver({option, "ret42.cpp"}).exitCode, 2) << option;
     }
 }

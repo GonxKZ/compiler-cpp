@@ -1,0 +1,50 @@
+[
+  {
+    "name": "an object goes next to its source",
+    "file": "src/driver/CommandLine.cpp",
+    "search": "std::filesystem::path(options.input).filename().replace_extension(\".obj\")",
+    "replace": "std::filesystem::path(options.input).replace_extension(\".obj\")"
+  },
+  {
+    "name": "a response file can name itself",
+    "file": "src/driver/CommandLine.cpp",
+    "search": "if (std::ranges::find(openFiles_, name) != openFiles_.end()) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "the output can be the input",
+    "file": "src/driver/CompilerDriver.cpp",
+    "search": "if (std::filesystem::equivalent(input, session.options.output, ignored)) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "nobody says how many errors are hidden",
+    "file": "src/driver/CompilerDriver.cpp",
+    "search": "session.diagnostics.finish();",
+    "replace": ""
+  },
+  {
+    "name": "nobody notices that the standard output fails",
+    "file": "src/driver/CompilerDriver.cpp",
+    "search": "if (!session.output.flush()) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a program with errors has a tree",
+    "file": "src/driver/phases/Analyze.cpp",
+    "search": "unit.reset();",
+    "replace": ""
+  },
+  {
+    "name": "what cannot be translated yet is a mistake of the program",
+    "file": "src/driver/phases/Generate.cpp",
+    "search": "if (!module) {\n        return ExitCode::CannotFinish;",
+    "replace": "if (!module) {\n        return ExitCode::InvalidInput;"
+  },
+  {
+    "name": "a file gets colours",
+    "file": "src/driver/Terminal.cpp",
+    "search": " && isatty(STDERR_FILENO) != 0",
+    "replace": ""
+  }
+]
