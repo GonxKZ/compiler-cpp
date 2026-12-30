@@ -10,8 +10,8 @@ requires-python = ">=3.12"
 
 [dependency-groups]
 dev = [
-    "clang-format==21.1.8",
-    "clang-tidy==21.1.6",
+    "clang-format==23.1.8",
+    "clang-tidy==23.1.8",
     "gcovr==8.9",
     "pyright==1.1.414",
     "ruff==0.17.8",
