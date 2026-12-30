@@ -1,0 +1,62 @@
+[
+  {
+    "name": "every symbol is at the start of its section",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "entry.Value = symbol.value;",
+    "replace": "entry.Value = 0;"
+  },
+  {
+    "name": "every symbol is in another object",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "entry.SectionNumber = symbol.sectionNumber;",
+    "replace": "entry.SectionNumber = 0;"
+  },
+  {
+    "name": "no section can run",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "header.Characteristics = section.characteristics;",
+    "replace": "header.Characteristics = 0;"
+  },
+  {
+    "name": "a section does not say where its bytes are",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "header.PointerToRawData = fit<std::uint32_t>(offset);",
+    "replace": "header.PointerToRawData = 0;"
+  },
+  {
+    "name": "an object does not say where its symbols are",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "header.PointerToSymbolTable = fit<std::uint32_t>(offset);",
+    "replace": "header.PointerToSymbolTable = 0;"
+  },
+  {
+    "name": "no relocation is written",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "append(bytes, relocation);",
+    "replace": ""
+  },
+  {
+    "name": "no section has a name",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "std::memcpy(header.Name, section.name.data(), section.name.size());",
+    "replace": ""
+  },
+  {
+    "name": "the second section starts where the relocations of the first one are",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "offset += section.data.size() + sizeOfRelocations(section);",
+    "replace": "offset += section.data.size();"
+  },
+  {
+    "name": "a long name goes on into the next one",
+    "file": "src/backend/coff/COFFWriter.cpp",
+    "search": "longNames += symbol.name + '\\0';",
+    "replace": "longNames += symbol.name;"
+  },
+  {
+    "name": "the relocations of the second function change the first one",
+    "file": "src/backend/coff/ObjectWriter.cpp",
+    "search": "object_.symbols[i].value + relocation.offset",
+    "replace": "relocation.offset"
+  }
+]

@@ -10,8 +10,9 @@ file(REMOVE_RECURSE sample optional required misspelled failing)
 
 # One folder looks for the tools and another one uses them, as two modules can do.
 file(WRITE sample/tools/CMakeLists.txt [=[
-cpp20_find_tool(PRESENT cmake)
+cpp20_find_tool(PRESENT nobody-has-this-tool cmake)
 cpp20_find_tool(ABSENT nobody-has-this-tool nor-this-one)
+find_program(NEVER_REQUIRED nobody-has-this-tool)
 ]=])
 file(WRITE sample/CMakeLists.txt [=[
 cmake_minimum_required(VERSION 3.25)
@@ -23,6 +24,7 @@ include(Tests)
 add_subdirectory(tools)
 cpp20_add_test(sample NAME present COMMAND "${PRESENT}" --version TOOLS PRESENT)
 cpp20_add_test(sample NAME absent COMMAND "${ABSENT}" --version TOOLS PRESENT ABSENT)
+cpp20_add_test(sample NAME never-required COMMAND "${NEVER_REQUIRED}" TOOLS NEVER_REQUIRED)
 cpp20_add_test(sample NAME fuzzer COMMAND "${PRESENT}" -E echo LABEL fuzz)
 if(MISSPELLED)
     cpp20_add_test(sample NAME misspelled COMMAND "${PRESENT}" --version TOOLS PRESNT)
@@ -62,7 +64,8 @@ check(success COMMAND ${configure} -B optional OUTPUT "Not found: nobody-has-thi
 check(success COMMAND ${run_tests} OUTPUT
     "sample.present \\.+ +Passed"
     "Skipped: nobody-has-this-tool or nor-this-one is missing"
-    "sample.absent \\.+\\*\\*\\*Skipped")
+    "sample.absent \\.+\\*\\*\\*Skipped"
+    "Skipped: NEVER_REQUIRED is missing")
 
 # What a test has written goes away when it passes.
 if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/optional/present")
@@ -72,7 +75,7 @@ endif()
 # Every test has its label, also when it is skipped. The CI looks for the fuzz tests by
 # theirs: if it were lost, none would run and nobody would notice.
 check(success COMMAND ${list_tests} --label-regex "^unit$"
-    OUTPUT "sample.present" "sample.absent" "Total Tests: 2")
+    OUTPUT "sample.present" "sample.absent" "sample.never-required" "Total Tests: 3")
 check(success COMMAND ${list_tests} --label-regex "^fuzz$"
     OUTPUT "sample.fuzzer" "Total Tests: 1")
 

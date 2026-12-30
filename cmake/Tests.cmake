@@ -62,8 +62,13 @@ function(cpp20_add_test module)
 
     foreach(tool IN LISTS arg_TOOLS)
         if(NOT ${tool})
+            # find_program() does not say what it has looked for.
+            set(missing "${tool}")
+            if(DEFINED ${tool}_NAMES)
+                set(missing "${${tool}_NAMES}")
+            endif()
             add_test(NAME ${test}
-                COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: ${${tool}_NAMES} is missing")
+                COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: ${missing} is missing")
             set_tests_properties(${test} PROPERTIES
                 LABELS ${arg_LABEL} SKIP_REGULAR_EXPRESSION "^Skipped: ")
             return()
@@ -85,4 +90,36 @@ function(cpp20_add_test module)
         # The limit of the presets, one minute, is for tests that end on their own.
         set_tests_properties(${test} PROPERTIES TIMEOUT 1200)
     endif()
+endfunction()
+
+# cpp20_add_fuzz_target(<module> NAME <name> SOURCES <file>... [DEPENDS <module>...]
+#                       [SEEDS <folder>...])
+#
+# Builds a libFuzzer program, whose sources define LLVMFuzzerTestOneInput(), and adds it
+# as the test <module>.<name> with the label fuzz. It starts from the files in SEEDS and
+# leaves nothing there: what it finds goes to the folder of the test.
+#
+# Only Clang on Linux builds it. Anywhere else the sources are only registered.
+function(cpp20_add_fuzz_target module)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME" "SOURCES;DEPENDS;SEEDS")
+    cpp20_register_sources(${arg_SOURCES})
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        return()
+    endif()
+
+    set(target cpp20-compiler-${module}-${arg_NAME})
+    add_executable(${target} ${arg_SOURCES})
+    list(TRANSFORM arg_DEPENDS PREPEND "cpp20-compiler::")
+    target_link_libraries(${target} PRIVATE ${arg_DEPENDS})
+    target_compile_options(${target} PRIVATE -fsanitize=fuzzer)
+    target_link_options(${target} PRIVATE -fsanitize=fuzzer)
+    cpp20_enable_warnings(${target})
+
+    # It writes in the first folder, which is the one of the test, and only reads the others.
+    # One input that takes ten seconds is an error too.
+    cpp20_add_test(${module}
+        NAME ${arg_NAME}
+        COMMAND ${target} . ${arg_SEEDS} -timeout=10
+        LABEL fuzz
+    )
 endfunction()

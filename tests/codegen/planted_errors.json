@@ -1,0 +1,20 @@
+[
+  {
+    "name": "a module with mistakes is translated",
+    "file": "src/backend/codegen/CodeGenerator.cpp",
+    "search": "ir::verify(module);",
+    "replace": ""
+  },
+  {
+    "name": "a number repeats its lowest byte",
+    "file": "src/backend/codegen/CodeGenerator.cpp",
+    "search": "static_cast<std::uint8_t>(number >> (8 * i))",
+    "replace": "static_cast<std::uint8_t>(number)"
+  },
+  {
+    "name": "a number of 64 bits loses its upper half",
+    "file": "src/backend/codegen/CodeGenerator.cpp",
+    "search": "if (value.type == ir::IRType::Int64 || value.type == ir::IRType::Pointer) {",
+    "replace": "if (false) {"
+  }
+]

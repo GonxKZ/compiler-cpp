@@ -1,0 +1,38 @@
+[
+  {
+    "name": "wchar_t takes 4 bytes, as in Linux",
+    "file": "src/types/TargetInfo.cpp",
+    "search": "        case TypeKind::WChar:\n        case TypeKind::Char16:\n            return 2;\n",
+    "replace": "        case TypeKind::Char16:\n            return 2;\n        case TypeKind::WChar:\n"
+  },
+  {
+    "name": "char has no sign, as in ARM",
+    "file": "src/types/TargetInfo.cpp",
+    "search": "        case TypeKind::Char:  // C++ lets each system choose\n",
+    "replace": ""
+  },
+  {
+    "name": "the size of a large array overflows",
+    "file": "src/types/TargetInfo.cpp",
+    "search": "if (!element || !length ||\n                *length > std::numeric_limits<std::uint64_t>::max() / *element) {",
+    "replace": "if (!element || !length) {"
+  },
+  {
+    "name": "the const of a parameter makes another function",
+    "file": "src/types/TypeContext.cpp",
+    "search": "parameter = parameter->unqualified();",
+    "replace": ""
+  },
+  {
+    "name": "the const of an array is lost",
+    "file": "src/types/TypeContext.cpp",
+    "search": "return arrayOf(qualified(type->element(), isConst, isVolatile), type->length());",
+    "replace": "return type;"
+  },
+  {
+    "name": "a pointer to an array is written as an array of pointers",
+    "file": "src/types/Type.cpp",
+    "search": "if (pointee == TypeKind::Array || pointee == TypeKind::Function) {",
+    "replace": "if (false) {"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "name": "a function with a prolog and no operations has no table",
+    "file": "src/backend/unwind/UnwindTables.cpp",
+    "search": "function.prologSize != 0 || ",
+    "replace": ""
+  }
+]

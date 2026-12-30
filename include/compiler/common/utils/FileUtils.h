@@ -1,29 +1,18 @@
 #pragma once
 
+#include <cstdint>
+#include <filesystem>
+#include <span>
 #include <string>
-#include <vector>
+#include <system_error>
 
-namespace cpp20::compiler::common::utils {
+namespace cpp20::compiler::utils {
 
-/**
- * @brief Utilidades para manipulación de archivos
- */
+// What the system says about a file, for the user to read.
+std::string describe(const std::error_code& error);
 
-// File/directory operations
-bool fileExists(const std::string& path);
-bool directoryExists(const std::string& path);
+// Writes a whole file or changes nothing: a build that stops halfway cannot leave part of an
+// object with a recent date. Returns why it could not, or nothing if it is written.
+std::string writeFile(const std::filesystem::path& path, std::span<const std::uint8_t> bytes);
 
-// Path manipulation
-std::string getFileExtension(const std::string& path);
-std::string getFileName(const std::string& path);
-std::string getFileNameWithoutExtension(const std::string& path);
-std::string getDirectory(const std::string& path);
-
-// File I/O
-std::string readFile(const std::string& path);
-void writeFile(const std::string& path, const std::string& content);
-
-// Directory listing
-std::vector<std::string> listFiles(const std::string& directory, const std::string& extension = "");
-
-}  // namespace cpp20::compiler::common::utils
+}  // namespace cpp20::compiler::utils

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "a function can be defined twice",
+    "file": "src/semantic/SemanticAnalysis.cpp",
+    "search": "if (previous != nullptr) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "any function can end without a return",
+    "file": "src/semantic/SemanticAnalysis.cpp",
+    "search": "if (!returns && function.name != \"main\") {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a conversion is not in the tree",
+    "file": "src/semantic/SemanticAnalysis.cpp",
+    "search": "return unit_.create<ast::ImplicitConversion>(expression, target);",
+    "replace": "return expression;"
+  },
+  {
+    "name": "a pointer converts to int",
+    "file": "src/semantic/SemanticAnalysis.cpp",
+    "search": "if (!expression->type->isInteger() || !target->isInteger()) {",
+    "replace": "if (false) {"
+  }
+]

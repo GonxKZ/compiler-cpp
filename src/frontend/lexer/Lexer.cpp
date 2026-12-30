@@ -1,535 +1,290 @@
-/**
- * @file Lexer.cpp
- * @brief Implementación completa del Analizador Léxico (Lexer) C++20
- *
- * Este archivo implementa el lexer que realiza el análisis léxico del código fuente
- * C++20 siguiendo las fases de traducción especificadas en el estándar.
- *
- * Funcionalidades principales:
- * - Tokenización completa de C++20 (palabras clave, identificadores, literales, operadores)
- * - Implementación de las 8 fases de traducción del estándar C++20
- * - Manejo de trigraphs, concatenación de líneas y eliminación de comentarios
- * - Soporte para caracteres de escape y secuencias especiales
- * - Estadísticas detalladas de procesamiento léxico
- * - Sistema de recuperación de errores con ubicación precisa
- *
- * Las fases de traducción implementadas son:
- * 1. Codificación física del archivo fuente
- * 2. Eliminación de caracteres de control
- * 3. Concatenación de líneas lógicas
- * 4. Reemplazo de trigraphs
- * 5. Eliminación de espacios y comentarios
- * 6. Tokenización y evaluación de preprocesador
- *
- * @author Equipo de desarrollo del compilador C++20
- * @version 1.0
- * @date 2024
- */
-
+#include <compiler/common/utils/Utf8.h>
 #include <compiler/frontend/lexer/Lexer.h>
+#include <compiler/frontend/lexer/LexerDiagnostics.h>
+
 #include <algorithm>
-#include <cctype>
-#include <sstream>
-#include <iostream>
+#include <format>
+#include <string>
 
-namespace cpp20::compiler::frontend::lexer {
+#include "Characters.h"
 
-// ============================================================================
-// Lexer - Implementación
-// ============================================================================
+namespace cpp20::compiler::frontend {
 
-Lexer::Lexer(const std::string& source, diagnostics::DiagnosticEngine& diagEngine,
-             const LexerConfig& config)
-    : source_(source), diagEngine_(diagEngine), config_(config),
-      state_(), stats_() {
-    stats_.totalCharacters = source_.size();
-    stats_.totalLines = static_cast<size_t>(std::count(source_.begin(), source_.end(), '\n') + 1);
-}
+Token Lexer::next() {
+    for (;;) {
+        skipSpace();
 
-Lexer::~Lexer() = default;
-
-std::vector<Token> Lexer::tokenize() {
-    if (!tokens_.empty()) {
-        return tokens_; // Ya tokenizado
-    }
-
-    // Ejecutar fases de traducción
-    phase1_PhysicalSource();
-    phase2_RemoveControlChars();
-    phase3_LineConcatenation();
-    phase4_TrigraphReplacement();
-    phase5_RemoveWhitespaceAndComments();
-    phase6_Tokenization();
-
-    return tokens_;
-}
-
-Token Lexer::peekNextToken() {
-    if (currentTokenIndex_ >= tokens_.size()) {
-        return createToken(TokenType::END_OF_FILE);
-    }
-    return tokens_[currentTokenIndex_];
-}
-
-Token Lexer::getNextToken() {
-    if (currentTokenIndex_ >= tokens_.size()) {
-        return createToken(TokenType::END_OF_FILE);
-    }
-    return tokens_[currentTokenIndex_++];
-}
-
-bool Lexer::hasMoreTokens() const {
-    return currentTokenIndex_ < tokens_.size();
-}
-
-void Lexer::reset() {
-    state_ = LexerState();
-    tokens_.clear();
-    currentTokenIndex_ = 0;
-    stats_ = LexerStats();
-    stats_.totalCharacters = source_.size();
-    stats_.totalLines = static_cast<size_t>(std::count(source_.begin(), source_.end(), '\n') + 1);
-}
-
-// === FASES DE TRADUCCIÓN ===
-
-void Lexer::phase1_PhysicalSource() {
-    // Asumimos que el código fuente ya está en UTF-8
-}
-
-void Lexer::phase2_RemoveControlChars() {
-    std::string result;
-    for (char c : source_) {
-        if (c >= 0 && c < 32 && c != '\n' && c != '\t' && c != '\f') {
-            continue;
+        cursor_.startToken();
+        const std::size_t start = cursor_.next();
+        Token token{.startsLine = startsLine_,
+                    .followsSpace = followsSpace_,
+                    .location = locationOf(start),
+                    .usedAt = locationOf(start)};
+        startsLine_ = false;
+        followsSpace_ = false;
+        if (cursor_.atEnd()) {
+            return token;
         }
-        result += c;
-    }
-    source_ = result;
-}
-
-void Lexer::phase3_LineConcatenation() {
-    std::string result;
-    size_t i = 0;
-
-    while (i < source_.size()) {
-        if (source_[i] == '\\' && i + 1 < source_.size() && source_[i + 1] == '\n') {
-            i += 2;
+        if (!scan(token)) {
             continue;
         }
 
-        result += source_[i];
-        ++i;
-    }
-
-    source_ = result;
-}
-
-void Lexer::phase4_TrigraphReplacement() {
-    static const std::vector<std::pair<std::string, char>> trigraphs = {
-        {"??=", '#'}, {"??/", '\\'}, {"??'", '^'},
-        {"??(", '['}, {"??)", ']'}, {"??!", '|'},
-        {"??<", '{'}, {"??>", '}'}, {"??-", '~'}
-    };
-
-    for (const auto& trigraph : trigraphs) {
-        size_t pos = 0;
-        while ((pos = source_.find(trigraph.first, pos)) != std::string::npos) {
-            source_.replace(pos, 3, 1, trigraph.second);
-        }
-    }
-}
-
-void Lexer::phase5_RemoveWhitespaceAndComments() {
-    std::string result;
-    size_t i = 0;
-
-    while (i < source_.size()) {
-        char c = source_[i];
-
-        if (isWhitespace(c)) {
-            ++i;
+        // Until the preprocessor arrives.
+        if (token.kind == TokenKind::Hash && token.startsLine) {
+            diagnostics_.unsupported(NOT_SUPPORTED_BY_LEXER, token.location,
+                                     "directivas del preprocesador");
+            skipLine();
             continue;
         }
 
-        if (c == '/' && i + 1 < source_.size()) {
-            if (source_[i + 1] == '/') {
-                skipLineComment();
-                i = state_.position;
-                continue;
-            } else if (source_[i + 1] == '*') {
-                skipBlockComment();
-                i = state_.position;
-                continue;
-            }
-        }
-
-        result += c;
-        ++i;
-    }
-
-    source_ = result;
-}
-
-void Lexer::phase6_Tokenization() {
-    reset();
-
-    while (!isAtEnd()) {
-        char c = peekChar();
-
-        if (isWhitespace(c)) {
-            getChar();
-            continue;
-        }
-
-        Token token = tokenizeOperatorOrPunctuation();
-        if (token.getType() != TokenType::INVALID) {
-            tokens_.push_back(token);
-            continue;
-        }
-
-        if (isAlpha(c) || c == '_') {
-            tokens_.push_back(tokenizeIdentifier());
-        } else if (isDigit(c)) {
-            tokens_.push_back(tokenizeNumber());
-        } else if (c == '"' || (c == 'R' && peekChar() == '"')) {
-            tokens_.push_back(tokenizeStringLiteral());
-        } else if (c == '\'' || (c == 'L' && peekChar() == '\'') ||
-                   (c == 'u' && peekChar() == '\'') ||
-                   (c == 'U' && peekChar() == '\'')) {
-            tokens_.push_back(tokenizeCharacterLiteral());
-        } else {
-            reportError("carácter desconocido: " + std::string(1, c), currentLocation());
-            getChar();
-        }
-    }
-
-    tokens_.push_back(createToken(TokenType::END_OF_FILE));
-    stats_.totalTokens = tokens_.size();
-}
-
-// === FUNCIONES AUXILIARES ===
-
-char Lexer::peekChar() const {
-    if (isAtEnd()) return '\0';
-    return source_[state_.position];
-}
-
-char Lexer::getChar() {
-    if (isAtEnd()) return '\0';
-
-    char c = source_[state_.position++];
-    advancePosition(c);
-    return c;
-}
-
-void Lexer::ungetChar() {
-    if (state_.position > 0) {
-        --state_.position;
+        token.length = static_cast<std::uint32_t>(cursor_.end() - start);
+        token.hasSplices = cursor_.hasJumped();
+        return token;
     }
 }
 
-bool Lexer::isAtEnd() const {
-    return state_.position >= source_.size();
-}
-
-diagnostics::SourceLocation Lexer::currentLocation() const {
-    return diagnostics::SourceLocation(
-        static_cast<uint32_t>(state_.line),
-        static_cast<uint32_t>(state_.column),
-        static_cast<uint32_t>(state_.position)
-    );
-}
-
-void Lexer::advancePosition(char c) {
-    if (c == '\n') {
-        ++state_.line;
-        state_.column = 1;
-    } else {
-        ++state_.column;
-    }
-}
-
-void Lexer::reportError(const std::string& message, const diagnostics::SourceLocation& location) {
-    std::cerr << "Error léxico en " << location.toString() << ": " << message << std::endl;
-    ++stats_.errorCount;
-}
-
-Token Lexer::createToken(TokenType type, const std::string& lexeme, const std::string& value) {
-    return Token(type, lexeme.empty() ? std::string(1, source_[state_.position - 1]) : lexeme,
-                 currentLocation(), value);
-}
-
-bool Lexer::isDigit(char c) const {
-    return c >= '0' && c <= '9';
-}
-
-bool Lexer::isAlpha(char c) const {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-}
-
-bool Lexer::isAlnum(char c) const {
-    return isAlpha(c) || isDigit(c);
-}
-
-bool Lexer::isWhitespace(char c) const {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-}
-
-void Lexer::skipLineComment() {
-    while (!isAtEnd() && peekChar() != '\n') {
-        getChar();
-    }
-    ++stats_.commentLines;
-}
-
-void Lexer::skipBlockComment() {
-    while (!isAtEnd()) {
-        if (peekChar() == '*' && state_.position + 1 < source_.size() &&
-            source_[state_.position + 1] == '/') {
-            getChar();
-            getChar();
-            ++stats_.commentLines;
+void Lexer::skipSpace() {
+    for (;;) {
+        const char c = cursor_.peek();
+        if (isNewline(c)) {
+            startsLine_ = true;
+            cursor_.advance();
+        } else if (c == ' ' || c == '\t' || c == '\v' || c == '\f') {
+            cursor_.advance();
+        } else if (!skipComment()) {
             return;
         }
-        if (peekChar() == '\n') {
-            ++stats_.commentLines;
+        followsSpace_ = true;
+    }
+}
+
+bool Lexer::skipComment() {
+    Cursor ahead = cursor_;
+    if (!ahead.advanceIf('/')) {
+        return false;
+    }
+    if (ahead.advanceIf('/')) {
+        while (!ahead.atEnd() && !isNewline(ahead.peek())) {
+            ahead.advance();
         }
-        getChar();
+    } else if (ahead.advanceIf('*')) {
+        bool isClosed = false;
+        while (!isClosed && !ahead.atEnd()) {
+            const bool isStar = ahead.peek() == '*';
+            ahead.advance();
+            isClosed = isStar && ahead.advanceIf('/');
+        }
+        if (!isClosed) {
+            diagnostics_.error(UNTERMINATED_COMMENT, locationOf(cursor_.next()),
+                               "comentario sin cerrar");
+        }
+    } else {
+        return false;
     }
-    reportError("comentario de bloque sin cerrar", currentLocation());
+    cursor_ = ahead;
+    return true;
 }
 
-// Implementaciones básicas para completar la clase
-Token Lexer::tokenizeIdentifier() {
-    size_t start = state_.position;
-    diagnostics::SourceLocation location = currentLocation();
-
-    while (!isAtEnd() && (isAlnum(peekChar()) || peekChar() == '_')) {
-        getChar();
-    }
-
-    std::string lexeme = source_.substr(start, state_.position - start);
-    TokenType type = TokenUtils::getKeywordType(lexeme);
-
-    return createToken(type, lexeme);
-}
-
-Token Lexer::tokenizeNumber() {
-    size_t start = state_.position;
-    bool isFloat = false;
-
-    while (!isAtEnd() && (isDigit(peekChar()) || peekChar() == '.' ||
-                          peekChar() == 'e' || peekChar() == 'E')) {
-        char c = getChar();
-        if (c == '.' || c == 'e' || c == 'E') {
-            isFloat = true;
+void Lexer::skipLine() {
+    while (!cursor_.atEnd() && !isNewline(cursor_.peek())) {
+        // A comment can end in another line.
+        if (!skipComment()) {
+            cursor_.advance();
         }
     }
-
-    std::string lexeme = source_.substr(start, state_.position - start);
-    TokenType type = isFloat ? TokenType::FLOAT_LITERAL : TokenType::INTEGER_LITERAL;
-
-    return createToken(type, lexeme, lexeme);
 }
 
-Token Lexer::tokenizeCharacterLiteral() {
-    size_t start = state_.position;
-    getChar(); // Consumir '
+bool Lexer::scan(Token& token) {
+    const char c = cursor_.peek();
+    Cursor ahead = cursor_;
+    ahead.advance();
+    if (isDigit(c) || (c == '.' && isDigit(ahead.peek()))) {
+        scanNumber(token);
+        return true;
+    }
+    if (isNameStart(c) || !isAscii(c)) {
+        scanWord(token);
+        return true;
+    }
+    if (c == '"' || c == '\'') {
+        scanQuoted(token);
+        return true;
+    }
+    if (scanPunctuator(token)) {
+        return true;
+    }
+    skipUnknownCharacter();
+    return false;
+}
 
-    std::string value;
-    while (!isAtEnd() && peekChar() != '\'') {
-        char c = getChar();
-        if (c == '\\') {
-            value += handleEscapeSequence();
+void Lexer::scanWord(Token& token) {
+    std::string word;
+    while (isNamePart(cursor_.peek()) || !isAscii(cursor_.peek())) {
+        if (isAscii(cursor_.peek())) {
+            word += cursor_.peek();
+            cursor_.advance();
+            continue;
+        }
+        // One error for each word is enough, and the rest of the word goes with it: otherwise
+        // `año` would be two names.
+        if (token.isMalformed) {
+            cursor_.advance();
         } else {
-            value += c;
+            token.isMalformed = true;
+            skipUnknownCharacter();
         }
     }
 
-    if (peekChar() == '\'') {
-        getChar();
+    token.kind = TokenKind::Identifier;
+    if (token.isMalformed) {
+        return;
     }
-
-    std::string lexeme = source_.substr(start, state_.position - start);
-    return createToken(TokenType::CHAR_LITERAL, lexeme, value);
-}
-
-Token Lexer::tokenizeStringLiteral() {
-    size_t start = state_.position;
-    getChar(); // Consumir "
-
-    std::string value;
-    while (!isAtEnd() && peekChar() != '"') {
-        char c = getChar();
-        if (c == '\\') {
-            value += handleEscapeSequence();
-        } else {
-            value += c;
-        }
-    }
-
-    if (peekChar() == '"') {
-        getChar();
-    }
-
-    std::string lexeme = source_.substr(start, state_.position - start);
-    return createToken(TokenType::STRING_LITERAL, lexeme, value);
-}
-
-std::string Lexer::handleEscapeSequence() {
-    if (isAtEnd()) return "?";
-
-    char c = getChar();
-    switch (c) {
-        case 'n': return "\n";
-        case 't': return "\t";
-        case 'r': return "\r";
-        case '\\': return "\\";
-        case '"': return "\"";
-        case '\'': return "'";
-        default: return std::string(1, c);
+    const bool isRaw = word.ends_with('R');
+    const std::string_view encoding =
+        std::string_view(word).substr(0, word.size() - (isRaw ? 1 : 0));
+    const bool isPrefix = encoding.empty() || encoding == "L" || encoding == "u" ||
+                          encoding == "U" || encoding == "u8";
+    if (isPrefix && isRaw && cursor_.peek() == '"') {
+        scanRawString(token);
+    } else if (isPrefix && !isRaw && (cursor_.peek() == '"' || cursor_.peek() == '\'')) {
+        scanQuoted(token);
+    } else {
+        token.kind = keywordOrIdentifier(word);
     }
 }
 
-Token Lexer::tokenizeOperatorOrPunctuation() {
-    if (isAtEnd()) return createToken(TokenType::INVALID);
+// [lex.ppnumber]: more than the numbers that exist, so that `1.2.3` is a single mistake.
+void Lexer::scanNumber(Token& token) {
+    char base = '\0';
+    if (cursor_.peek() == '0') {
+        Cursor ahead = cursor_;
+        ahead.advance();
+        const char letter = static_cast<char>(ahead.peek() | 0x20);
+        if (letter == 'x' || letter == 'b') {
+            base = letter;
+            cursor_ = ahead;
+            cursor_.advance();
+        }
+    }
 
-    char c = peekChar();
+    token.kind = TokenKind::IntegerLiteral;
+    bool isSuffix = false;
+    char previous = '\0';
+    for (;;) {
+        const char c = cursor_.peek();
+        if (c == '\'') {
+            Cursor ahead = cursor_;
+            ahead.advance();
+            if (!isNamePart(ahead.peek())) {
+                break;
+            }
+        } else if (c == '+' || c == '-') {
+            if (previous != 'e' && previous != 'p') {
+                break;
+            }
+        } else if (c != '.' && !isNamePart(c)) {
+            break;
+        }
 
-    switch (c) {
-        case '+': {
-            getChar();
-            if (peekChar() == '+') {
-                getChar();
-                return createToken(TokenType::INCREMENT, "++");
-            } else if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::PLUS_ASSIGN, "+=");
+        // What comes after the first digits says what the number is.
+        const char letter = static_cast<char>(c | 0x20);
+        const bool isDigitHere = c == '\'' || isDigit(c) || (base == 'x' && isHexDigit(c));
+        if (!isSuffix && !isDigitHere) {
+            isSuffix = true;
+            const bool isExponent = letter == (base == 'x' ? 'p' : 'e');
+            if (base != 'b' && (c == '.' || isExponent)) {
+                token.kind = TokenKind::FloatingLiteral;
             }
-            return createToken(TokenType::PLUS, "+");
         }
-        case '-': {
-            getChar();
-            if (peekChar() == '-') {
-                getChar();
-                return createToken(TokenType::DECREMENT, "--");
-            } else if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::MINUS_ASSIGN, "-=");
-            }
-            return createToken(TokenType::MINUS, "-");
-        }
-        case '=': {
-            getChar();
-            if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::EQUAL, "==");
-            }
-            return createToken(TokenType::ASSIGN, "=");
-        }
-        case '!': {
-            getChar();
-            if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::NOT_EQUAL, "!=");
-            }
-            return createToken(TokenType::LOGICAL_NOT, "!");
-        }
-        case '<': {
-            getChar();
-            if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::LESS_EQUAL, "<=");
-            }
-            return createToken(TokenType::LESS, "<");
-        }
-        case '>': {
-            getChar();
-            if (peekChar() == '=') {
-                getChar();
-                return createToken(TokenType::GREATER_EQUAL, ">=");
-            }
-            return createToken(TokenType::GREATER, ">");
-        }
-        case '&': {
-            getChar();
-            if (peekChar() == '&') {
-                getChar();
-                return createToken(TokenType::LOGICAL_AND, "&&");
-            }
-            return createToken(TokenType::BIT_AND, "&");
-        }
-        case '|': {
-            getChar();
-            if (peekChar() == '|') {
-                getChar();
-                return createToken(TokenType::LOGICAL_OR, "||");
-            }
-            return createToken(TokenType::BIT_OR, "|");
-        }
-        case ';': return createToken(TokenType::SEMICOLON, std::string(1, getChar()));
-        case ',': return createToken(TokenType::COMMA, std::string(1, getChar()));
-        case '(': return createToken(TokenType::LEFT_PAREN, std::string(1, getChar()));
-        case ')': return createToken(TokenType::RIGHT_PAREN, std::string(1, getChar()));
-        case '{': return createToken(TokenType::LEFT_BRACE, std::string(1, getChar()));
-        case '}': return createToken(TokenType::RIGHT_BRACE, std::string(1, getChar()));
-        case '[': return createToken(TokenType::LEFT_BRACKET, std::string(1, getChar()));
-        case ']': return createToken(TokenType::RIGHT_BRACKET, std::string(1, getChar()));
-        default: return createToken(TokenType::INVALID);
+        previous = letter;
+        cursor_.advance();
     }
 }
 
-// ============================================================================
-// LexerUtils - Implementación
-// ============================================================================
-
-bool LexerUtils::isValidIdentifierChar(char c, bool firstChar) {
-    if (firstChar) {
-        return isalpha(c) || c == '_';
+void Lexer::scanQuoted(Token& token) {
+    const char quote = cursor_.peek();
+    token.kind = quote == '"' ? TokenKind::StringLiteral : TokenKind::CharacterLiteral;
+    cursor_.advance();
+    while (!cursor_.advanceIf(quote)) {
+        cursor_.advanceIf('\\');
+        if (cursor_.atEnd() || isNewline(cursor_.peek())) {
+            diagnostics_.error(UNTERMINATED_LITERAL, token.location,
+                               quote == '"' ? "cadena sin cerrar" : "carácter sin cerrar");
+            token.isMalformed = true;
+            return;
+        }
+        cursor_.advance();
     }
-    return isalnum(c) || c == '_';
+    scanLiteralSuffix();
 }
 
-bool LexerUtils::isValidDigit(char c, int base) {
-    switch (base) {
-        case 2: return c == '0' || c == '1';
-        case 8: return c >= '0' && c <= '7';
-        case 10: return isdigit(c) != 0;
-        case 16: return isxdigit(c) != 0;
-        default: return false;
+// Nothing means anything inside one of these, not even a splice, so it looks at the text itself.
+void Lexer::scanRawString(Token& token) {
+    constexpr std::size_t LONGEST_DELIMITER = 16;
+
+    token.kind = TokenKind::StringLiteral;
+    const std::size_t quote = cursor_.next();
+    const std::size_t open = text_.find_first_of("()\\ \t\v\f\r\n", quote + 1);
+    if (open == std::string_view::npos || text_[open] != '(' ||
+        open - quote - 1 > LONGEST_DELIMITER) {
+        diagnostics_.error(
+            BAD_RAW_DELIMITER, locationOf(quote),
+            "una cadena cruda empieza con comillas, hasta 16 caracteres sin espacios "
+            "ni «\\» y un paréntesis");
+        token.isMalformed = true;
+        skipLine();
+        return;
     }
+
+    const std::string end = std::format("){}\"", text_.substr(quote + 1, open - quote - 1));
+    const std::size_t close = text_.find(end, open);
+    if (close == std::string_view::npos) {
+        diagnostics_.error(UNTERMINATED_LITERAL, token.location, "cadena cruda sin cerrar");
+        token.isMalformed = true;
+        cursor_.jumpTo(text_.size());
+        return;
+    }
+    cursor_.jumpTo(close + end.size());
+    scanLiteralSuffix();
 }
 
-int LexerUtils::digitValue(char c) {
-    if (isdigit(c)) return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    return -1;
-}
-
-bool LexerUtils::isCpp20Keyword(const std::string& word) {
-    static const std::vector<std::string> cpp20Keywords = {
-        "concept", "requires", "consteval", "constinit", "constexpr",
-        "co_await", "co_return", "co_yield", "module", "import", "export"
-    };
-
-    return std::find(cpp20Keywords.begin(), cpp20Keywords.end(), word) != cpp20Keywords.end();
-}
-
-std::string LexerUtils::normalizeNewlines(const std::string& source) {
-    std::string result;
-    for (char c : source) {
-        if (c == '\r') {
-            if (!result.empty() && result.back() == '\r') {
-                continue;
-            }
-            result += '\n';
-        } else {
-            result += c;
+// Of a literal that the program defines, such as "abc"_name.
+void Lexer::scanLiteralSuffix() {
+    if (isNameStart(cursor_.peek())) {
+        while (isNamePart(cursor_.peek())) {
+            cursor_.advance();
         }
     }
-    return result;
 }
 
-} // namespace cpp20::compiler::frontend::lexer
+bool Lexer::scanPunctuator(Token& token) {
+    // As long as the longest one, `%:%:`.
+    std::string ahead;
+    for (Cursor cursor = cursor_; !cursor.atEnd() && ahead.size() < 4; cursor.advance()) {
+        ahead += cursor.peek();
+    }
+
+    Punctuator punctuator = matchPunctuator(ahead);
+    // [lex.pptoken]/3: otherwise `a<::b>` would start with a bracket.
+    if (ahead.starts_with("<::") && ahead != "<:::" && ahead != "<::>") {
+        punctuator = {TokenKind::Less, 1};
+    }
+    token.kind = punctuator.kind;
+    for (std::size_t i = 0; i < punctuator.length; ++i) {
+        cursor_.advance();
+    }
+    return punctuator.length != 0;
+}
+
+void Lexer::skipUnknownCharacter() {
+    const std::string_view rest = text_.substr(cursor_.next());
+    const std::size_t length = std::max<std::size_t>(utils::decodeUtf8(rest).length, 1);
+    diagnostics_.error(UNKNOWN_CHARACTER, locationOf(cursor_.next()),
+                       std::format("carácter no admitido fuera de una cadena o un comentario: «{}»",
+                                   rest.substr(0, length)));
+    for (std::size_t i = 0; i < length; ++i) {
+        cursor_.advance();
+    }
+}
+
+}  // namespace cpp20::compiler::frontend

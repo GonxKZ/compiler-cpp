@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": { "title": "De ret42.cpp a ret42.obj", "quality_profile": "showcase", "viewBox": [1070, 500], "legend": { "mode": "hidden" } },
+  "stages": [
+    { "label": "Texto" },
+    { "label": "Tokens" },
+    { "label": "Árbol" },
+    { "label": "IR" },
+    { "label": "Objeto" }
+  ],
+  "nodes": [
+    { "id": "sources", "type": "database", "label": "SourceManager", "sublabel": "lee ret42.cpp", "stage": 0, "row": 1, "width": 150 },
+    { "id": "open", "type": "frontend", "label": "openUnit", "sublabel": "Lexer", "stage": 1, "row": 1, "width": 150 },
+    { "id": "analyze", "type": "frontend", "label": "analyze", "sublabel": "parse y semantic", "stage": 2, "row": 1, "width": 150 },
+    { "id": "lower", "type": "backend", "label": "lower", "sublabel": "lowering y linkName", "stage": 3, "row": 1, "width": 150 },
+    { "id": "generate", "type": "backend", "label": "codegen::generate", "sublabel": "instrucciones x64", "stage": 4, "row": 0, "width": 150 },
+    { "id": "write", "type": "backend", "label": "coff::writeObject", "sublabel": "secciones y símbolos", "stage": 4, "row": 1, "width": 150 },
+    { "id": "object", "type": "database", "label": "ret42.obj", "sublabel": "utils::writeFile", "stage": 4, "row": 2, "width": 150 },
+    { "id": "errors", "type": "external", "label": "DiagnosticEngine", "sublabel": "salida de errores", "stage": 2, "row": 0, "width": 150 },
+    { "id": "tree", "type": "external", "label": "ast::dump", "sublabel": "--emit-ast", "stage": 2, "row": 2, "width": 150 },
+    { "id": "ir", "type": "external", "label": "ir::dump", "sublabel": "--emit-ir", "stage": 3, "row": 2, "width": 150 }
+  ],
+  "flows": [
+    { "id": "text", "from": "sources", "to": "open", "label": "texto", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "tokens", "from": "open", "to": "analyze", "label": "tokens", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "typed-tree", "from": "analyze", "to": "lower", "label": "árbol", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "ir-module", "from": "lower", "to": "generate", "label": "IR", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "id": "machine", "from": "generate", "to": "write", "label": "MachineModule", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelAt": [960, 214] },
+    { "id": "bytes", "from": "write", "to": "object", "label": "bytes", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelAt": [960, 328] },
+    { "id": "lexer-errors", "from": "open", "to": "errors", "label": "errores", "variant": "dashed", "fromSide": "top", "toSide": "left", "via": [[315, 157]] },
+    { "id": "analysis-errors", "from": "analyze", "to": "errors", "label": "errores", "variant": "dashed", "fromSide": "top", "toSide": "bottom", "labelAt": [530, 214] },
+    { "id": "lowering-errors", "from": "lower", "to": "errors", "label": "errores", "variant": "dashed", "fromSide": "top", "toSide": "right", "via": [[745, 157]] },
+    { "id": "shown-tree", "from": "analyze", "to": "tree", "label": "árbol", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [530, 328] },
+    { "id": "shown-ir", "from": "lower", "to": "ir", "label": "IR", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelAt": [745, 328] }
+  ]
+}

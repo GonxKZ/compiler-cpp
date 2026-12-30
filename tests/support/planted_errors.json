@@ -6,6 +6,12 @@
     "replace": "if(FALSE)"
   },
   {
+    "name": "only the first name of a tool is looked for",
+    "file": "cmake/Tools.cmake",
+    "search": "NAMES ${ARGN})",
+    "replace": "NAMES ${ARGV1})"
+  },
+  {
     "name": "only the folder that looks for a tool knows its name",
     "file": "cmake/Tools.cmake",
     "search": "CACHE INTERNAL \"What the tests that need it say\"",

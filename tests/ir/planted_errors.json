@@ -1,0 +1,26 @@
+[
+  {
+    "name": "a constant keeps the bits that do not fit",
+    "file": "src/ir/IR.cpp",
+    "search": ".constant = static_cast<std::int8_t>(number)",
+    "replace": ".constant = number"
+  },
+  {
+    "name": "a block goes on after a return",
+    "file": "src/ir/Verifier.cpp",
+    "search": "if (!isLast && isTerminator(instruction.opcode)) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a value is used where a path does not assign it",
+    "file": "src/ir/Verifier.cpp",
+    "search": "if (known[target][id] && !atEnd[id]) {",
+    "replace": "if (false) {"
+  },
+  {
+    "name": "a value is assigned twice",
+    "file": "src/ir/Verifier.cpp",
+    "search": "if (types_[result.id] != IRType::Void) {",
+    "replace": "if (false) {"
+  }
+]

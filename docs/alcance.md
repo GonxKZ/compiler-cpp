@@ -2,7 +2,7 @@
 
 El compilador traduce un subconjunto de C++20 que crece en cada versión. Esta página dice qué entra en cada una y qué queda fuera. El porqué está en el [ADR 0001](decisiones/0001-un-subconjunto-declarado.md).
 
-**La versión actual, la 0.1.0, no traduce ningún programa todavía.** Las tablas son el compromiso de las siguientes. Los identificadores de la primera columna y los nombres entre comillas invertidas no cambian de una versión a otra, porque las pruebas los citarán.
+**La versión actual, la 0.1.0, solo traduce funciones sin parámetros que devuelven un `int` constante**, como `int main() { return 42; }`. Las tablas son el compromiso de las siguientes. Los identificadores de la primera columna y los nombres entre comillas invertidas no cambian de una versión a otra, porque las pruebas los citan.
 
 ## Nivel 1, versión 0.2.0
 
@@ -59,7 +59,9 @@ La última columna es el nombre con el que el compilador rechaza cada cosa hasta
 
 ## Fuera, con un error que lo dice
 
-El compilador rechazará cada una de estas construcciones con un error que lleva el nombre de la tabla y la línea del programa. La lista es cerrada.
+El compilador rechaza cada una de estas construcciones con un error que lleva el nombre de la tabla y la línea del programa. La lista es cerrada.
+
+Mientras no esté el nivel 1, a veces el nombre es el de lo que hay alrededor: un argumento por defecto se rechaza por estar en un parámetro, que todavía no se admite.
 
 | Nombre | Qué abarca |
 |---|---|
@@ -87,7 +89,7 @@ El compilador rechazará cada una de estas construcciones con un error que lleva
 | `alineación a medida` | `alignas` y `alignof` |
 | `long double`, `variables de hilo`, `ensamblador en línea` | `long double`, `thread_local` y `asm` |
 
-La biblioteca estándar de C++ tampoco está. Sus cabeceras usan plantillas, excepciones y clases, así que `#include <iostream>` dará un error: el archivo no aparece, y una nota explicará por qué.
+La biblioteca estándar de C++ tampoco está. Sus cabeceras usan plantillas, excepciones y clases, así que `#include <iostream>` seguirá dando un error cuando haya preprocesador: el archivo no aparece, y una nota explicará por qué.
 
 ## Lo que tampoco hará
 
@@ -110,9 +112,12 @@ El repositorio tiene código de 2025 que no compila, que nadie llama o que devue
 | `backend/link/`, `backend/codegen/RegisterAllocator`, `debug/` | no compilan, y para enlazar ya están `link.exe` y `lld-link` |
 | `backend/optimization/` | cambia lo que calcula el programa |
 | `backend/coff/COFFDumper` | rechaza objetos correctos; `llvm-readobj` los lee bien |
-| `common/EnvironmentDetector`, `TemplateCache` y `TimingProfiler`; `common/utils/CommandLine`, `HashUtils` y `MemoryPool`; `diagnostics/` | nadie los usa |
+| `common/EnvironmentDetector`, `TemplateCache` y `TimingProfiler`; `common/utils/CommandLine`, `HashUtils`, `MemoryPool` y `StringUtils`; `diagnostics/` | nadie los usa |
 | `testing/` y los flujos de `docs/ci-cd/` | dan por pasadas pruebas que no ejecutan |
+| `build-validation.ps1` y `run-full-validation.ps1`, en `docs/ci-cd/` | buscan bibliotecas y ejemplos que ya no existen, y el segundo puede anunciar que todo ha pasado aunque falle una fase |
 | `scripts/` y `test-config.json` | nadie los usa: el proyecto se construye con los presets de CMake |
+| `frontend/Parser`, `ast/ASTNode`, `ast/ExpressionAST`, `semantic/SemanticAnalyzer` | no compilan, y el árbol que hacen se tira |
+| `symbols/Symbol`, `driver/CommandLineParser` | los sustituyen `symbols/Scope` y `driver/CommandLine` |
 
 La etiqueta `archive/pre-cleanup` guarda el árbol entero tal como estaba:
 

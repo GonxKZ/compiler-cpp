@@ -16,7 +16,7 @@ file(GLOB_RECURSE sources RELATIVE "${SOURCE_DIR}"
     "${SOURCE_DIR}/tests/*.cpp" "${SOURCE_DIR}/tests/*.h" "${SOURCE_DIR}/tests/*.ixx"
     "${SOURCE_DIR}/examples/*.cpp" "${SOURCE_DIR}/examples/*.h" "${SOURCE_DIR}/examples/*.ixx")
 # The programs in these folders are input for the compiler, not part of it.
-list(FILTER sources EXCLUDE REGEX "^tests/(programs|errors|unsupported)/")
+list(FILTER sources EXCLUDE REGEX "^tests/(battery|programs|errors|unsupported)/")
 if(NOT sources)
     message(FATAL_ERROR "No source files in ${SOURCE_DIR}")
 endif()

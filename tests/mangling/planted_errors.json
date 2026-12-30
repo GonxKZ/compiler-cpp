@@ -1,0 +1,8 @@
+[
+  {
+    "name": "main does not keep its name",
+    "file": "src/backend/mangling/LinkName.cpp",
+    "search": "return std::string(entity.name);",
+    "replace": "return \"_\" + std::string(entity.name);"
+  }
+]

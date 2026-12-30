@@ -1,0 +1,14 @@
+[
+  {
+    "name": "a macro without a value has none",
+    "file": "src/frontend/preprocessor/PreprocessorOptions.cpp",
+    "search": "separator == std::string_view::npos ? \"1\"",
+    "replace": "separator == std::string_view::npos ? \"\""
+  },
+  {
+    "name": "the name of a macro can start with a digit",
+    "file": "src/frontend/preprocessor/PreprocessorOptions.cpp",
+    "search": "!(text[0] >= '0' && text[0] <= '9') &&",
+    "replace": ""
+  }
+]
