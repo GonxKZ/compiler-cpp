@@ -62,8 +62,13 @@ function(cpp20_add_test module)
 
     foreach(tool IN LISTS arg_TOOLS)
         if(NOT ${tool})
+            # find_program() does not say what it has looked for.
+            set(missing "${tool}")
+            if(DEFINED ${tool}_NAMES)
+                set(missing "${${tool}_NAMES}")
+            endif()
             add_test(NAME ${test}
-                COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: ${${tool}_NAMES} is missing")
+                COMMAND "${CMAKE_COMMAND}" -E echo "Skipped: ${missing} is missing")
             set_tests_properties(${test} PROPERTIES
                 LABELS ${arg_LABEL} SKIP_REGULAR_EXPRESSION "^Skipped: ")
             return()
