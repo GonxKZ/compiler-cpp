@@ -24,12 +24,13 @@ struct Expression {
     const types::Type* type = nullptr;
 
 protected:
-    Expression(ExpressionKind kind, diagnostics::SourceRange range) : kind(kind), range(range) {}
+    Expression(ExpressionKind theKind, diagnostics::SourceRange theRange)
+        : kind(theKind), range(theRange) {}
 };
 
 struct Literal : Expression {
-    Literal(diagnostics::SourceRange range, std::span<const frontend::Token> tokens)
-        : Expression(ExpressionKind::Literal, range), tokens(tokens) {}
+    Literal(diagnostics::SourceRange theRange, std::span<const frontend::Token> theTokens)
+        : Expression(ExpressionKind::Literal, theRange), tokens(theTokens) {}
 
     // One, or several strings in a row.
     std::span<const frontend::Token> tokens;
@@ -41,8 +42,8 @@ struct Literal : Expression {
 // The value of another expression in the type of this one, where the program does not ask for
 // it. In `long f() { return 1; }` there is one around the 1.
 struct ImplicitConversion : Expression {
-    ImplicitConversion(Expression* operand, const types::Type* target)
-        : Expression(ExpressionKind::ImplicitConversion, operand->range), operand(operand) {
+    ImplicitConversion(Expression* theOperand, const types::Type* target)
+        : Expression(ExpressionKind::ImplicitConversion, theOperand->range), operand(theOperand) {
         type = target;
     }
 

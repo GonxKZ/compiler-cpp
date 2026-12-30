@@ -21,15 +21,22 @@ struct Declaration {
     const types::Type* type;
 
 protected:
-    Declaration(DeclarationKind kind, diagnostics::SourceRange range, std::string_view name,
-                diagnostics::SourceLocation nameLocation, const types::Type* type)
-        : kind(kind), range(range), name(name), nameLocation(nameLocation), type(type) {}
+    Declaration(DeclarationKind theKind, diagnostics::SourceRange theRange,
+                std::string_view theName, diagnostics::SourceLocation theNameLocation,
+                const types::Type* theType)
+        : kind(theKind),
+          range(theRange),
+          name(theName),
+          nameLocation(theNameLocation),
+          type(theType) {}
 };
 
 struct Function : Declaration {
-    Function(diagnostics::SourceRange range, std::string_view name,
-             diagnostics::SourceLocation nameLocation, const types::Type* type, Compound* body)
-        : Declaration(DeclarationKind::Function, range, name, nameLocation, type), body(body) {}
+    Function(diagnostics::SourceRange theRange, std::string_view theName,
+             diagnostics::SourceLocation theNameLocation, const types::Type* theType,
+             Compound* theBody)
+        : Declaration(DeclarationKind::Function, theRange, theName, theNameLocation, theType),
+          body(theBody) {}
 
     Compound* body;
 };

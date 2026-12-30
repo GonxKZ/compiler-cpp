@@ -18,20 +18,21 @@ struct Statement {
     diagnostics::SourceRange range;
 
 protected:
-    Statement(StatementKind kind, diagnostics::SourceRange range) : kind(kind), range(range) {}
+    Statement(StatementKind theKind, diagnostics::SourceRange theRange)
+        : kind(theKind), range(theRange) {}
 };
 
 // { … }
 struct Compound : Statement {
-    Compound(diagnostics::SourceRange range, std::span<Statement* const> body)
-        : Statement(StatementKind::Compound, range), body(body) {}
+    Compound(diagnostics::SourceRange theRange, std::span<Statement* const> theBody)
+        : Statement(StatementKind::Compound, theRange), body(theBody) {}
 
     std::span<Statement* const> body;
 };
 
 struct Return : Statement {
-    Return(diagnostics::SourceRange range, Expression* value)
-        : Statement(StatementKind::Return, range), value(value) {}
+    Return(diagnostics::SourceRange theRange, Expression* theValue)
+        : Statement(StatementKind::Return, theRange), value(theValue) {}
 
     Expression* value;  // null in `return;`
 };
