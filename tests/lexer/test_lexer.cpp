@@ -185,6 +185,7 @@ TEST(LexerTest, ALiteralIsASingleToken) {
                                    "\"ñ\"",
                                    "R\"(a\"b)\"",
                                    "R\"x()\")\")x\"",
+                                   "R\"a\"b(x)a\"b\"",
                                    "R\"(a\\\nb)\"",
                                    "R\"(\n#a\n)\"",
                                    "LR\"(a)\"",

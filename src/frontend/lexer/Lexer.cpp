@@ -224,7 +224,7 @@ void Lexer::scanRawString(Token& token) {
 
     token.kind = TokenKind::StringLiteral;
     const std::size_t quote = cursor_.next();
-    const std::size_t open = text_.find_first_of("()\\ \t\v\f\r\n\"", quote + 1);
+    const std::size_t open = text_.find_first_of("()\\ \t\v\f\r\n", quote + 1);
     if (open == std::string_view::npos || text_[open] != '(' ||
         open - quote - 1 > LONGEST_DELIMITER) {
         diagnostics_.error(
