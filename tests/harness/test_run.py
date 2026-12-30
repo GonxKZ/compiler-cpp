@@ -63,6 +63,12 @@ class ProgramTest(HarnessTest):
         self.program('#compiler output.unlink(); sys.exit("sample.cpp:8:1: error: no")')
         self.fails("programs", "sample: it does not compile", "error: no", "1 wrong")
 
+    def test_an_error_that_comes_after_many_warnings(self) -> None:
+        said = '"warning: something\\n" * 100 + "sample.cpp:8:1: error: no"'
+        self.program(f"#compiler output.unlink(); sys.exit({said})")
+        written = self.fails("programs", "sample: it does not compile", "error: no")
+        self.assertNotIn("warning", written)
+
     def test_a_compiler_that_leaves_a_file_after_an_error(self) -> None:
         self.program("#compiler sys.exit(1)")
         self.fails("programs", "sample: it does not compile", "leaves sample.obj")
