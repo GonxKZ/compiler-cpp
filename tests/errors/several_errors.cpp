@@ -8,7 +8,7 @@
 int first() { return missing; }
 
 int second(int value) {
-    value = value * ;
+    value = value + ;
     return value;
 }
 

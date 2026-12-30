@@ -2,11 +2,11 @@
 //
 // rows: N2-14, N1-08, N1-09
 // output:
-//   0 1 1 1 0 0
+//   0 1 0 0 1 1
 //   1 0 0 1 0 1
-//   0 1 1 1 0 0
 //   0 1 0 0 1 1
 //   0 1 1 1 0 0
+//   0 1 0 0 1 1
 //   0 1 0 0 0 0
 //   0 1 0 0 0 0
 //   1 1
@@ -19,7 +19,7 @@
 extern "C" int printf(const char*, ...);
 
 void compare(double a, double b) {
-    printf("%d %d %d %d %d %d\n", a == b, a != b, a < b, a <= b, a > b, a >= b);
+    printf("%d %d %d %d %d %d\n", a == b, a != b, a > b, a >= b, a < b, a <= b);
 }
 
 int main() {

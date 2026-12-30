@@ -36,7 +36,7 @@ int main() {
 #if 0x7FFFFFFF + 1 > 0 && 2147483647 * 2 == 4294967294
     printf("64 bits\n");
 #endif
-#if -1 > 0u && -1 < 0
+#if 0u < -1 && -1 < 0
     printf("without a sign, -1 is the largest number\n");
 #endif
 #if (A > 5 ? 10 : 20) == 10 && (0 && 1 / 0) == 0 && (1 || 1 / 0)

@@ -2,27 +2,27 @@
 //
 // rows: N1-08
 // output:
-//   1 2: 0 1 1 1 0 0
+//   1 2: 0 1 0 0 1 1
 //   2 2: 1 0 0 1 0 1
-//   -1 1: 0 1 1 1 0 0
-//   -2147483648 2147483647: 0 1 1 1 0 0
-//   1 4294967295: 0 1 1 1 0 0
-//   2147483648 2147483647: 0 1 0 0 1 1
-//   4294967296 0: 0 1 0 0 1 1
-//   -9223372036854775808 1: 0 1 1 1 0 0
+//   -1 1: 0 1 0 0 1 1
+//   -2147483648 2147483647: 0 1 0 0 1 1
+//   1 4294967295: 0 1 0 0 1 1
+//   2147483648 2147483647: 0 1 1 1 0 0
+//   4294967296 0: 0 1 1 1 0 0
+//   -9223372036854775808 1: 0 1 0 0 1 1
 
 extern "C" int printf(const char*, ...);
 
 void compare(int a, int b) {
-    printf("%d %d: %d %d %d %d %d %d\n", a, b, a == b, a != b, a < b, a <= b, a > b, a >= b);
+    printf("%d %d: %d %d %d %d %d %d\n", a, b, a == b, a != b, a > b, a >= b, a < b, a <= b);
 }
 
 void compare_unsigned(unsigned int a, unsigned int b) {
-    printf("%u %u: %d %d %d %d %d %d\n", a, b, a == b, a != b, a < b, a <= b, a > b, a >= b);
+    printf("%u %u: %d %d %d %d %d %d\n", a, b, a == b, a != b, a > b, a >= b, a < b, a <= b);
 }
 
 void compare_wide(long long a, long long b) {
-    printf("%lld %lld: %d %d %d %d %d %d\n", a, b, a == b, a != b, a < b, a <= b, a > b, a >= b);
+    printf("%lld %lld: %d %d %d %d %d %d\n", a, b, a == b, a != b, a > b, a >= b, a < b, a <= b);
 }
 
 int main() {

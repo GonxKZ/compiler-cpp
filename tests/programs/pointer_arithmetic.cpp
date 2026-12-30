@@ -17,7 +17,7 @@ extern "C" int printf(const char*, ...);
 int main() {
     int values[6] = {10, 11, 12, 13, 14, 15};
     int* p = values;
-    printf("%d %d %d\n", *(p + 2), p[3], 4[p]);
+    printf("%d %d %d\n", *(p + 2), p[3], 4 [p]);
     p += 4;
     printf("%d %d %d\n", *p, p[-1], *(p - 4));
     p -= 2;

@@ -45,6 +45,7 @@ int main() {
     printf("%d %d\n", top > 0, top + 1);
     ++top;
     printf("%d\n", top);
-    printf("%d\n", static_cast<int>(sizeof(L"ab" L"cd")));
+    printf("%d\n", static_cast<int>(sizeof(L"ab"
+                                           L"cd")));
     return 0;
 }
