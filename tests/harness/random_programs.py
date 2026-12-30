@@ -367,6 +367,9 @@ class Writer:
 
     def comma(self, depth: int) -> Expression:
         first, second = self.expression(depth), self.expression(depth)
+        if len(self.scopes) == 1:
+            # In the first value of a global variable, some make cl.exe end with an internal error.
+            return second
         return replace(second, text=f"{first.text}, {second.inside(ARGUMENT)}", level=LEVELS[","])
 
     # Calls.

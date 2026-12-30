@@ -30,7 +30,7 @@ class WriteTest(unittest.TestCase):
         # purpose, so does this number.
         programs = "\n".join(map(random_programs.write, range(1, 21)))
         digest = hashlib.sha256(programs.encode()).hexdigest()
-        self.assertEqual(digest[:16], "83c15761de2d4faa")
+        self.assertEqual(digest[:16], "6bc5ae678b3d9862")
         for order in ("1", "2"):
             code = "import random_programs as r; print(*map(r.write, range(1, 21)), sep='\\n')"
             result = subprocess.run(
@@ -70,6 +70,12 @@ class WriteTest(unittest.TestCase):
         writer.scopes[0].append(Variable("constant", INT, INT.values, is_constant=True))
         for _ in range(100):
             self.assertNotRegex(writer.guarded_division(1).text, "[/%] constant")
+
+    def test_a_global_variable_never_has_a_comma(self) -> None:
+        # With seed 127, cl.exe had an internal error in the first value of one.
+        writer = random_programs.Writer(1)
+        for _ in range(100):
+            self.assertNotIn(",", writer.comma(0).text)
 
 
 class CheckTest(FolderTest):
