@@ -139,6 +139,7 @@ structures_as_results
 structures_by_value
 structures_in_memory
 structures_inside_structures
+structures_through_pointers
 switch_inside_loops
 switch_statements
 switch_that_falls
