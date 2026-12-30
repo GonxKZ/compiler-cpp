@@ -1,0 +1,49 @@
+# The programs of tests/programs, tests/errors and tests/unsupported, which run.py checks with
+# this compiler and with the ones that say what is right. docs/pruebas.md explains it.
+
+if(WIN32)
+    # There, python3 can be a program that only opens the store of Windows.
+    cpp20_find_tool(PYTHON3 python python3)
+    cpp20_find_tool(CL cl)
+else()
+    cpp20_find_tool(PYTHON3 python3 python)
+    find_program(WINE wine)
+    if(NOT WINE)
+        message(STATUS "Not found: wine. The programs of the tests will be linked, but not run")
+    endif()
+endif()
+
+if(NOT TARGET cpp20-compiler-runtime)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/runtime" runtime)
+endif()
+set(runtime "")
+if(TARGET cpp20-compiler-runtime)
+    set(runtime "$<TARGET_PROPERTY:cpp20-compiler-runtime,BINARY_DIR>")
+endif()
+
+# What run.py needs to know, so that a person can also call it by hand.
+file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/harness.json" CONTENT "{
+  \"compiler\": \"$<TARGET_FILE:cpp20-compiler>\",
+  \"clang\": \"$<$<BOOL:${CLANG}>:${CLANG}>\",
+  \"lld-link\": \"$<$<BOOL:${LLD_LINK}>:${LLD_LINK}>\",
+  \"cl\": \"$<$<BOOL:${CL}>:${CL}>\",
+  \"wine\": \"$<$<BOOL:${WINE}>:${WINE}>\",
+  \"runtime\": \"${runtime}\"
+}
+")
+
+# add_harness_test(<module> NAME <name> LABEL <label> [TOOLS <variable>...]
+#                  COMMAND <script> <argument>...)
+#
+# Adds a test that runs one of the scripts of this folder.
+function(add_harness_test module)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME;LABEL" "TOOLS;COMMAND")
+    list(POP_FRONT arg_COMMAND script)
+    cpp20_add_test(${module} NAME ${arg_NAME} LABEL ${arg_LABEL}
+        COMMAND "${PYTHON3}" -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/${script}" ${arg_COMMAND}
+        TOOLS PYTHON3 ${arg_TOOLS})
+endfunction()
+
+foreach(name IN ITEMS cases run toolchains)
+    add_harness_test(harness NAME ${name} LABEL unit COMMAND test_${name}.py)
+endforeach()

@@ -3,3 +3,5 @@ line-length = 100
 
 [lint]
 select = ["ANN", "ARG", "B", "C4", "E", "F", "I", "N", "PERF", "PL", "PTH", "RET", "RUF", "SIM", "TRY", "UP", "W"]
+# TRY003 asks for a class for each message.
+ignore = ["TRY003"]
