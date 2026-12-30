@@ -48,7 +48,7 @@ std::size_t count(std::string_view text, std::string_view part) {
 
 }  // namespace
 
-// The example of docs/arquitectura.md, byte by byte.
+// The example of DiagnosticEngine.h, byte by byte.
 TEST_F(DiagnosticEngineTest, WritesThePlaceTheCodeTheLineAndTheMark) {
     const FileId file = sources_.add("prueba.cpp", "int main()\n{\n    return y;\n}\n");
     DiagnosticEngine engine(sources_, output_);

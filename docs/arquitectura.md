@@ -66,7 +66,7 @@ int main() { return 42 }
 - `unsupported()` escribe `característica no admitida: <nombre>`. Los nombres son los de [alcance.md](alcance.md); lo que aún falta del nivel 1 tiene uno provisional, como `variables` o `parámetros de función`.
 - El motor añade detrás de cada error las notas de procedencia que le da `SourceManager`: desde dónde se incluyó el archivo y de qué macro sale el texto. Hoy no hay ninguna, porque falta el preprocesador.
 - Un programa ajeno puede llevar caracteres que cambien lo que se ve en la terminal. Los de control salen con su número, como `<1B>`, y de una línea larguísima solo se enseña lo que rodea a la marca.
-- A partir del vigésimo error solo se cuentan, y una línea final dice cuántos se han callado.
+- Se enseñan 20 errores. Los demás solo se cuentan, y una línea final dice cuántos son.
 
 ## Los tokens
 
