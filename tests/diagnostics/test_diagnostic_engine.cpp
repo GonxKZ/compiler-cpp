@@ -74,12 +74,12 @@ TEST_F(DiagnosticEngineTest, MarksTheEndOfTheText) {
               "     ^\n");
 }
 
-// A terminal obeys the first ones and shows the last one in another order. The program can
-// come from anybody.
+// A terminal obeys the first ones, and shows what is between the last two from right to left.
+// The program can come from anybody.
 TEST_F(DiagnosticEngineTest, DoesNotSendControlCharactersToTheTerminal) {
-    EXPECT_EQ(errorIn("a\x1B[2Jb\x7F\xC2\x9B\xFF\xE2\x80\xAE@c"),
+    EXPECT_EQ(errorIn("a\x1B[2Jb\x7F\xC2\x9B\xFF\xE2\x80\xAE@c\xE2\x80\xAC"),
               "prueba.cpp:1:14: error: mal [E3001]\n"
-              "a<1B>[2Jb<7F><C2><9B><FF><E2><80><AE>c\n"
+              "a<1B>[2Jb<7F><C2><9B><FF><E2><80><AE>c<E2><80><AC>\n"
               "                                     ^\n");
 }
 
