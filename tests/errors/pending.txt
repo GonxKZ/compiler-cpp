@@ -4,7 +4,7 @@
 address_of_a_value
 argument_of_another_type
 array_with_a_negative_size
-array_with_a_value_that_does_not_fit
+array_with_a_value_that_may_not_fit
 array_with_a_variable_size
 array_with_too_many_values
 array_without_size
@@ -51,7 +51,6 @@ include_that_does_not_exist
 index_of_a_number
 macro_without_all_its_arguments
 macro_without_name
-members_in_another_order
 missing_brace
 missing_condition
 missing_name
@@ -100,6 +99,7 @@ unknown_function
 unknown_member
 unknown_type
 unknown_variable
+value_for_an_unknown_member
 value_of_a_number
 value_of_a_void_function
 variable_of_a_loop

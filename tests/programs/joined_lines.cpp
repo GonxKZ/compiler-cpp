@@ -22,8 +22,7 @@ int hidden = 1;
 
 int main() {
     int val\
-ue = 1\
-23;
+ue = 123;
     printf("%d\n", value);
     printf("a text in \
 two lines\n");

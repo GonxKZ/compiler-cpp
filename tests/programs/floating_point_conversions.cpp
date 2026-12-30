@@ -7,7 +7,8 @@
 //   0.50: 0 0 0.50
 //   -0.50: 0 0 -0.50
 //   1000000.75: 1000000 1000000 1000000.75
-//   -7.0 4000000000.0 9007199254740991.0 18446744073709551616.0
+//   -7.0 4000000000.0 9007199254740991.0
+//   1
 //   4000000000 10000000000000000000 200
 //   3.00 3.50 3.50
 //   12
@@ -32,9 +33,10 @@ int main() {
     double from_int = -7;
     double from_unsigned = 4000000000u;
     double from_wide = 9007199254740991LL;
+    printf("%.1f %.1f %.1f\n", from_int, from_unsigned, from_wide);
+    // The nearest double is 2 to the power of 64. msvcrt.dll does not write all its digits.
     unsigned long long top = 18446744073709551615ULL;
-    double from_top = static_cast<double>(top);
-    printf("%.1f %.1f %.1f %.1f\n", from_int, from_unsigned, from_wide, from_top);
+    printf("%d\n", static_cast<double>(top) == 4294967296.0 * 4294967296.0);
 
     unsigned int as_unsigned = static_cast<unsigned int>(4000000000.5);
     unsigned long long as_wide = static_cast<unsigned long long>(1e19);
