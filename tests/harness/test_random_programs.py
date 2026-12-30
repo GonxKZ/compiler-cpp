@@ -13,7 +13,8 @@ import unittest
 from pathlib import Path
 
 import random_programs
-from ranges import TYPES
+from random_programs import Variable
+from ranges import INT, TYPES
 from test_cases import FolderTest
 from test_run import FAKE
 from toolchains import Toolchain
@@ -29,7 +30,7 @@ class WriteTest(unittest.TestCase):
         # purpose, so does this number.
         programs = "\n".join(map(random_programs.write, range(1, 21)))
         digest = hashlib.sha256(programs.encode()).hexdigest()
-        self.assertEqual(digest[:16], "d2b663e8dd87fdb2")
+        self.assertEqual(digest[:16], "83c15761de2d4faa")
         for order in ("1", "2"):
             code = "import random_programs as r; print(*map(r.write, range(1, 21)), sep='\\n')"
             result = subprocess.run(
@@ -62,6 +63,13 @@ class WriteTest(unittest.TestCase):
             if (count := sum(part in program for program in programs)) < len(programs) // 10
         }
         self.assertEqual(rare, {})
+
+    def test_a_constant_that_could_be_zero_never_divides(self) -> None:
+        # cl.exe rejects it, although the program checks before that it is not zero.
+        writer = random_programs.Writer(1)
+        writer.scopes[0].append(Variable("constant", INT, INT.values, is_constant=True))
+        for _ in range(100):
+            self.assertNotRegex(writer.guarded_division(1).text, "[/%] constant")
 
 
 class CheckTest(FolderTest):

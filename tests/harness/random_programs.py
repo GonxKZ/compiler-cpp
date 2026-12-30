@@ -352,7 +352,12 @@ class Writer:
 
     def guarded_division(self, depth: int) -> Expression:
         """Divide by a variable, once it is known that it is not zero."""
-        known = [v for v in self.visible() if not v.sizes and v.values[1] > 0]
+        # If it is a constant zero, cl.exe rejects the division, even if it never happens.
+        known = [
+            v
+            for v in self.visible()
+            if not v.sizes and v.values[1] > 0 and (v.values[0] > 0 or not v.is_constant)
+        ]
         if not known:
             return self.sign(depth)
         divisor = self.choose(known)
@@ -563,7 +568,8 @@ class Writer:
         count, limit = self.bound(8)
         kind = self.choose((INT, *TYPES[1:]))
         name = f"i{next(self.numbers)}"
-        counter = Variable(name, kind, (0, count - 1), is_constant=True)
+        # Nothing changes it, because it cannot have any value of its type.
+        counter = Variable(name, kind, (0, count - 1))
         after = replace(counter, values=(0, count))
         ways_out, self.ways_out = self.ways_out, (*self.ways_out, "break;", "continue;")
         way = self.choose(("up", "up", "down", "while", "do"))

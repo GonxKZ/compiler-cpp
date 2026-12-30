@@ -33,7 +33,6 @@ CLANG = (
             "format",
             "integer-overflow",
             "return-type",
-            "shift-count-overflow",
             "uninitialized",
             "unsequenced",
         )
