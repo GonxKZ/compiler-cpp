@@ -42,19 +42,20 @@ function(add_harness_test module)
     cpp20_add_test(${module} NAME ${arg_NAME} LABEL ${arg_LABEL}
         COMMAND "${PYTHON3}" -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/${script}" ${arg_COMMAND}
         TOOLS PYTHON3 ${arg_TOOLS})
+    # The limit of the presets, one minute, is for a single case, and each script has many.
+    set_tests_properties(${module}.${arg_NAME} PROPERTIES TIMEOUT 1800)
 endfunction()
 
 # add_programs_test(<module> NAME <name> LABEL <label> [TOOLS <variable>...]
 #                   COMMAND <script> <argument>...)
 #
-# The same, with a script that compiles many programs. If it fails, they stay in the folder of
-# the test.
+# The same, with a script that compiles many programs and uses all the processors. If it fails,
+# they stay in the folder of the test, which is the one of its name: two tests cannot have the
+# same one, even if their modules are different.
 function(add_programs_test module)
     add_harness_test(${module} ${ARGN} --build "${PROJECT_BINARY_DIR}" --keep .)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME" "")
-    # Each of them already uses all the processors. The limit of the presets, one minute, is for
-    # a single program, and the harness has its own for each step of each one.
-    set_tests_properties(${module}.${arg_NAME} PROPERTIES RUN_SERIAL ON TIMEOUT 1800)
+    set_tests_properties(${module}.${arg_NAME} PROPERTIES RUN_SERIAL ON)
 endfunction()
 
 foreach(name IN ITEMS cases random_programs ranges run scope toolchains)
@@ -70,11 +71,11 @@ set(linker CLANG LLD_LINK)
 if(WIN32)
     set(linker CL)
 endif()
-add_programs_test(programs NAME compiler LABEL programs TOOLS ${linker} COMMAND run.py programs)
-add_programs_test(errors NAME compiler LABEL errors COMMAND run.py errors)
-add_programs_test(unsupported NAME compiler LABEL errors COMMAND run.py unsupported)
+add_programs_test(programs NAME results LABEL programs TOOLS ${linker} COMMAND run.py programs)
+add_programs_test(errors NAME places LABEL errors COMMAND run.py errors)
+add_programs_test(unsupported NAME names LABEL errors COMMAND run.py unsupported)
 # While none of them is right, run.py says that it has checked nothing.
-set_tests_properties(programs.compiler errors.compiler unsupported.compiler PROPERTIES
+set_tests_properties(programs.results errors.places unsupported.names PROPERTIES
     SKIP_REGULAR_EXPRESSION "^Skipped: ")
 
 # What the programs have to do, which does not depend on this compiler.
